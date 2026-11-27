@@ -36,7 +36,7 @@
         </div>
 
         <!-- Filtros y Secciones de Formato de Música Física (Separación Estricta sin Equipos) -->
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-4 p-1" style="background-color: var(--surface-deep); border-radius: var(--radius-control); border: 1px solid var(--border-hairline); width: fit-content;">
+        <div class="filter-tabs-bar mb-4">
             <a th:href="@{/catalogo}" 
                class="filter-tab" 
                th:classappend="${formatoActual == 'TODOS' ? 'active' : ''}">
@@ -110,11 +110,11 @@
                     </div>
 
                     <!-- Portada Oficial de Álbum / Equipo (Soporte Animated Artwork .mp4 de Apple Music y Estática) -->
-                    <div class="position-relative overflow-hidden" style="border-bottom: 1px solid var(--border-hairline); height: 180px; background: #121214;">
+                    <div class="card-cover-container">
                         <a th:href="@{'/catalogo/detalle/' + ${prod.id_producto}(formato=${formatoActual})}" class="d-block h-100">
                             <!-- Carátula Animada Apple Music (.mp4) -->
                             <video th:if="${prod.animatedArtworkUrl != null and !#strings.isEmpty(prod.animatedArtworkUrl)}" 
-                                   autoplay loop muted playsinline 
+                                   autoplay loop muted playsinline webkit-playsinline preload="auto" disablePictureInPicture disableremoteplayback
                                    class="animated-cover-media w-100 h-100">
                                 <source th:src="${prod.animatedArtworkUrl}" type="video/mp4">
                             </video>

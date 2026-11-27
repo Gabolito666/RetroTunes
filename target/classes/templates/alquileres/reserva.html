@@ -51,8 +51,7 @@
                         </div>
 
                         <!-- Imagen o Icono de Equipo -->
-                        <div class="position-relative overflow-hidden d-flex align-items-center justify-content-center" 
-                             style="border-bottom: 1px solid var(--border-hairline); height: 180px; background: #121214;">
+                        <div class="card-cover-container">
                             <img th:if="${equipo.imagenUrl != null and !#strings.isEmpty(equipo.imagenUrl) and !#strings.contains(equipo.imagenUrl, 'unsplash')}" 
                                  th:src="${equipo.imagenUrl}" 
                                  th:alt="${equipo.titulo}" 

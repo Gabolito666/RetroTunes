@@ -14,7 +14,7 @@
                 </div>
                 <p class="text-secondary small mb-0">Auditoría contable, métricas por formato físico, consolidado de clientes y gestión de alquileres.</p>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 <a th:href="@{/admin/reportes/excel(tipo='completo')}" class="btn-retro-primary" style="font-size: 0.8125rem;">
                     <i class="bi bi-file-earmark-spreadsheet me-1"></i> Descargar Libro General (.xlsx)
                 </a>
@@ -64,7 +64,7 @@
                     </h2>
                     <p class="text-secondary small mb-0">Desglose comercial clasificado por Vinilos (180g), Cassettes y Discos Compactos (CD).</p>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <a th:href="@{/admin/reportes/pdf(tipo='ventas-tipo')}" target="_blank" class="btn-retro-secondary btn-sm" title="Descargar PDF">
                         <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Exportar PDF
                     </a>
@@ -110,7 +110,7 @@
                     </h2>
                     <p class="text-secondary small mb-0">Auditoría consolidada por cliente con historial expandible de compras individuales, facturas emitidas, ítems y formatos físicos.</p>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <a th:href="@{/admin/reportes/pdf(tipo='ventas-individuales')}" target="_blank" class="btn-retro-secondary btn-sm" title="Descargar PDF Detallado">
                         <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Exportar PDF
                     </a>
@@ -267,7 +267,7 @@
                     </h2>
                     <p class="text-secondary small mb-0">Contratos de audio analógico, equipos arrendados, clientes, fechas y depósitos del 30% en custodia.</p>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <a th:href="@{/admin/reportes/pdf(tipo='alquileres')}" target="_blank" class="btn-retro-secondary btn-sm" title="Descargar PDF">
                         <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Exportar PDF
                     </a>

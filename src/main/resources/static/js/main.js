@@ -75,6 +75,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+
+    // Inicializar reproducción automática de carátulas animadas (optimizada para celulares)
+    initAnimatedCovers();
 });
 
 // Adición asíncrona al carrito con Fetch API
@@ -160,4 +163,108 @@ function mostrarToastCarrito(titulo, mensaje, esError) {
 
     const toastInstance = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
     toastInstance.show();
+}
+
+// ============================================================================
+// Gestor de Reproducción Automática de Carátulas Animadas en Celulares y Desktop
+// ============================================================================
+function initAnimatedCovers() {
+    const animatedVideos = document.querySelectorAll('.animated-cover-media, video[autoplay]');
+    if (!animatedVideos.length) return;
+
+    // Configurar atributos y propiedades DOM críticas para autoplay en iOS Safari y Android Chrome
+    animatedVideos.forEach(video => {
+        // En navegadores móviles (iOS/Android WebKit), las propiedades DOM deben ser explícitamente mutadas
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+        video.setAttribute('preload', 'auto');
+        video.setAttribute('loop', '');
+        video.setAttribute('muted', '');
+        video.setAttribute('autoplay', '');
+        if ('disablePictureInPicture' in video) {
+            video.disablePictureInPicture = true;
+        }
+        video.setAttribute('disableremoteplayback', '');
+
+        // Intentar reproducción inmediata cuando los metadatos o el buffer estén listos
+        video.addEventListener('loadedmetadata', () => safePlayVideo(video));
+        video.addEventListener('canplay', () => safePlayVideo(video));
+    });
+
+    // Función segura para reproducir video controlando rechazos de promesas de navegadores móviles
+    function safePlayVideo(video) {
+        if (!video) return;
+        video.muted = true;
+        video.defaultMuted = true;
+        const playPromise = video.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => {
+                // Silenciar advertencias si el navegador móvil (ej. modo ahorro de batería)
+                // restringe la reproducción previa al primer gesto del usuario.
+            });
+        }
+    }
+
+    // IntersectionObserver para pausar fuera de pantalla y reproducir al entrar en pantalla
+    // (Ahorro crítico de batería y fluidez en teléfonos inteligentes)
+    if ('IntersectionObserver' in window) {
+        const coverObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const video = entry.target;
+                if (entry.isIntersecting) {
+                    safePlayVideo(video);
+                } else {
+                    if (!video.paused) {
+                        video.pause();
+                    }
+                }
+            });
+        }, {
+            threshold: 0.15,
+            rootMargin: '60px 0px 60px 0px' // Precargar y arrancar con anticipación al scroll
+        });
+
+        animatedVideos.forEach(video => coverObserver.observe(video));
+    } else {
+        // Fallback si no hay soporte de IntersectionObserver
+        animatedVideos.forEach(video => safePlayVideo(video));
+    }
+
+    // Desbloqueo de autoplay en el primer gesto del usuario (Crucial para iOS Safari y Android)
+    const unlockUserGesture = () => {
+        animatedVideos.forEach(video => {
+            const rect = video.getBoundingClientRect();
+            const inView = (rect.top < (window.innerHeight || document.documentElement.clientHeight) + 100 && rect.bottom > -100);
+            if (inView && video.paused) {
+                safePlayVideo(video);
+            }
+        });
+        ['touchstart', 'touchend', 'click', 'scroll', 'pointerdown'].forEach(evt => {
+            window.removeEventListener(evt, unlockUserGesture, { passive: true });
+        });
+    };
+
+    ['touchstart', 'touchend', 'click', 'scroll', 'pointerdown'].forEach(evt => {
+        window.addEventListener(evt, unlockUserGesture, { passive: true, once: true });
+    });
+
+    // Controlar visibilidad cuando el usuario minimiza el navegador o cambia de app en el celular
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            animatedVideos.forEach(video => {
+                const rect = video.getBoundingClientRect();
+                const inView = (rect.top < window.innerHeight && rect.bottom > 0);
+                if (inView) {
+                    safePlayVideo(video);
+                }
+            });
+        } else {
+            animatedVideos.forEach(video => {
+                if (!video.paused) video.pause();
+            });
+        }
+    });
 }

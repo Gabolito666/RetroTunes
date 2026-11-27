@@ -33,7 +33,7 @@
                     <div class="mb-3 position-relative overflow-hidden" style="border-radius: var(--radius-card); background: #1c1c1f;">
                         <!-- Carátula Animada Apple Music (.mp4) -->
                         <video th:if="${producto.animatedArtworkUrl != null and !#strings.isEmpty(producto.animatedArtworkUrl)}" 
-                               autoplay loop muted playsinline 
+                               autoplay loop muted playsinline webkit-playsinline preload="auto" disablePictureInPicture disableremoteplayback
                                class="animated-cover-media img-fluid w-100" 
                                style="aspect-ratio: 1/1; object-fit: cover;">
                             <source th:src="${producto.animatedArtworkUrl}" type="video/mp4">
@@ -137,9 +137,9 @@
                         <div th:unless="${(session.usuarioLogueado != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN')) or (session.usuario != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN'))}">
                             <div th:if="${producto.stock > 0}" class="d-flex flex-column gap-2">
                                 <!-- Botón Comprar (Agregar al Carrito) -->
-                                <form th:action="@{/compras/carrito/agregar}" method="post" class="d-flex gap-2">
+                                <form th:action="@{/compras/carrito/agregar}" method="post" class="d-flex gap-2 product-action-group">
                                     <input type="hidden" name="idProducto" th:value="${producto.id_producto}">
-                                    <div style="max-width: 100px;">
+                                    <div style="max-width: 100px;" class="qty-container">
                                         <input type="number" name="cantidad" value="1" min="1" th:max="${producto.stock}" class="input-retro text-center" title="Cantidad a comprar" required>
                                     </div>
                                     <button type="submit" class="btn-retro-primary flex-grow-1">
