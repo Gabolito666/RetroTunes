@@ -62,6 +62,10 @@ public class ProductoMusica implements Serializable {
     @JoinColumn(name = "id_artista", nullable = true)
     private ArtistaEmpresa artista;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_discografica", nullable = true)
+    private ArtistaEmpresa discografica;
+
     @PrePersist
     public void prePersist() {
         if (this.sku == null || this.sku.isBlank()) {
@@ -242,5 +246,17 @@ public class ProductoMusica implements Serializable {
 
     public Long getId_artista() {
         return artista != null ? artista.getId_entidad() : null;
+    }
+
+    public ArtistaEmpresa getDiscografica() {
+        return discografica;
+    }
+
+    public void setDiscografica(ArtistaEmpresa discografica) {
+        this.discografica = discografica;
+    }
+
+    public Long getId_discografica() {
+        return discografica != null ? discografica.getId_entidad() : null;
     }
 }

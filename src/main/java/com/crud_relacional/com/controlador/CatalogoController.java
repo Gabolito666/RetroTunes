@@ -1,7 +1,9 @@
 package com.crud_relacional.com.controlador;
 
+import com.crud_relacional.com.entidades.ArtistaEmpresa;
 import com.crud_relacional.com.entidades.ProductoMusica;
 import com.crud_relacional.com.entidades.Usuario;
+import com.crud_relacional.com.repositorio.ArtistaEmpresaRepository;
 import com.crud_relacional.com.repositorio.ProductoMusicaRepository;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -27,11 +29,14 @@ import java.util.UUID;
 public class CatalogoController {
 
     private final ProductoMusicaRepository productoMusicaRepository;
+    private final ArtistaEmpresaRepository artistaEmpresaRepository;
     private final SpotifyClientHelper spotifyClientHelper;
 
     public CatalogoController(ProductoMusicaRepository productoMusicaRepository,
+                              ArtistaEmpresaRepository artistaEmpresaRepository,
                               SpotifyClientHelper spotifyClientHelper) {
         this.productoMusicaRepository = productoMusicaRepository;
+        this.artistaEmpresaRepository = artistaEmpresaRepository;
         this.spotifyClientHelper = spotifyClientHelper;
     }
 
@@ -393,6 +398,23 @@ public class CatalogoController {
         try {
             producto.setSku(producto.getSku().trim().toUpperCase());
             producto.setFormato(producto.getFormato().toUpperCase());
+            if ("DISCOGRAFICA".equalsIgnoreCase(nombreRol)) {
+                final Usuario usuarioFinal = usuario;
+                ArtistaEmpresa disc = artistaEmpresaRepository.findByUsuario(usuarioFinal).orElseGet(() -> {
+                    String nombre = (usuarioFinal.getRazon_social() != null && !usuarioFinal.getRazon_social().isBlank())
+                            ? usuarioFinal.getRazon_social().trim() : usuarioFinal.getNombre_completo();
+                    return artistaEmpresaRepository.save(new ArtistaEmpresa(nombre, "DISCOGRAFICA", null, null, usuarioFinal));
+                });
+                producto.setDiscografica(disc);
+
+                String artistaTitulo = SpotifyClientHelper.extraerArtistaDeTitulo(producto.getTitulo());
+                if (artistaTitulo != null && !artistaTitulo.isBlank() && !"Artista Independiente".equalsIgnoreCase(artistaTitulo)) {
+                    ArtistaEmpresa artistaEnt = artistaEmpresaRepository.findArtistaByNombreExacto(artistaTitulo)
+                            .orElseGet(() -> artistaEmpresaRepository.save(
+                                    new ArtistaEmpresa(artistaTitulo, "ARTISTA", "Artista del catálogo RetroTunes (" + artistaTitulo + ").", null, null)));
+                    producto.setArtista(artistaEnt);
+                }
+            }
             productoMusicaRepository.save(producto);
         } catch (Exception e) {
             model.addAttribute("mensajeError", "Error al guardar el producto: " + e.getMessage());

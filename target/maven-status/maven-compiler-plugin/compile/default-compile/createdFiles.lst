@@ -4,7 +4,9 @@ com\crud_relacional\com\entidades\Rol.class
 com\example\app\DataInitializer.class
 com\crud_relacional\com\controlador\AlquilerController.class
 com\crud_relacional\com\controlador\ArtistaController.class
+com\crud_relacional\com\controlador\ReporteVentasHelper$VentaAlbumDto.class
 com\crud_relacional\com\controlador\SpotifyClientHelper$TrackDto.class
+com\crud_relacional\com\controlador\ReporteVentasHelper.class
 com\crud_relacional\com\controlador\AdminController$CompraIndividualClienteDto.class
 com\crud_relacional\com\entidades\DetalleVenta.class
 com\crud_relacional\com\controlador\AdminController$ProductoAdquiridoDto.class
@@ -24,11 +26,16 @@ com\crud_relacional\com\entidades\ArtistaEmpresa.class
 com\crud_relacional\com\entidades\Usuario.class
 com\crud_relacional\com\controlador\AdminController$AlquilerReporteDto.class
 com\crud_relacional\com\entidades\AlquilerEquipo.class
+com\crud_relacional\com\controlador\ReporteVentasHelper$VentaMovimientoDto.class
 com\crud_relacional\com\controlador\DocumentoWordHelper.class
+com\crud_relacional\com\controlador\ReporteVentasHelper$VentaFechaResumenDto.class
+com\crud_relacional\com\controlador\ReporteVentasHelper$VentaFormatoDto.class
 com\example\app\DemoApplication.class
 com\crud_relacional\com\controlador\AuthController.class
 com\crud_relacional\com\controlador\AdminController$ClienteReporteComprasDto.class
 com\crud_relacional\com\entidades\ProductoMusica.class
+com\crud_relacional\com\controlador\DiscograficaController.class
+com\crud_relacional\com\controlador\DiscograficaController$ArtistaResumenDto.class
 com\crud_relacional\com\repositorio\ReservaEspacioRepository.class
 com\crud_relacional\com\repositorio\DetalleVentaRepository.class
 com\crud_relacional\com\controlador\ReporteExcelHelper.class

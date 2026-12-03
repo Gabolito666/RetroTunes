@@ -133,8 +133,36 @@
                             </div>
                         </div>
 
-                        <!-- Si el usuario NO es ADMIN: Botones de Compra y Alquiler extendido a todo producto -->
-                        <div th:unless="${(session.usuarioLogueado != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN')) or (session.usuario != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN'))}">
+                        <!-- Si el usuario es DISCOGRAFICA: Solo consulta comercial (sin compra ni alquiler) -->
+                        <div th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA'))}">
+                            <div class="p-3 rounded" style="background: var(--surface-raised); border: 1px solid var(--border-hairline);">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-success text-dark"><i class="bi bi-vinyl-fill me-1"></i> MODO DISCOGRÁFICA</span>
+                                    <span class="small text-secondary">Solo consulta</span>
+                                </div>
+                                <p class="text-secondary small mb-2">Las cuentas de discográfica tienen deshabilitadas las opciones de compra y reserva de productos.</p>
+                                <a th:href="@{/discografica/reportes}" class="btn-retro-secondary w-100 text-center py-2" style="font-size: 0.8125rem;">
+                                    <i class="bi bi-file-earmark-bar-graph me-1"></i> Ver Panel de Reportes del Sello
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Si el usuario es ARTISTA: Solo consulta comercial (sin compra ni alquiler) -->
+                        <div th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
+                            <div class="p-3 rounded" style="background: var(--surface-raised); border: 1px solid var(--border-hairline);">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-info text-dark"><i class="bi bi-mic-fill me-1"></i> MODO ARTISTA</span>
+                                    <span class="small text-secondary">Solo consulta</span>
+                                </div>
+                                <p class="text-secondary small mb-2">Las cuentas de artista tienen deshabilitadas las opciones de compra y reserva de productos.</p>
+                                <a th:href="@{/artista/reportes}" class="btn-retro-secondary w-100 text-center py-2" style="font-size: 0.8125rem;">
+                                    <i class="bi bi-file-earmark-bar-graph me-1"></i> Ver Mis Reportes de Ventas
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Si el usuario NO es ADMIN, DISCOGRAFICA ni ARTISTA: Botones de Compra y Alquiler extendido a todo producto -->
+                        <div th:unless="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN' or session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN' or session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
                             <div th:if="${producto.stock > 0}" class="d-flex flex-column gap-2">
                                 <!-- Botón Comprar (Agregar al Carrito) -->
                                 <form th:action="@{/compras/carrito/agregar}" method="post" class="d-flex gap-2 product-action-group">

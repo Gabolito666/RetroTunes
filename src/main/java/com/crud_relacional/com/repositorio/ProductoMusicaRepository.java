@@ -46,10 +46,38 @@ public interface ProductoMusicaRepository extends JpaRepository<ProductoMusica, 
 
     List<ProductoMusica> findByArtista(com.crud_relacional.com.entidades.ArtistaEmpresa artista);
 
-    @Query("SELECT p FROM ProductoMusica p LEFT JOIN p.artista a WHERE " +
+    @Query("SELECT DISTINCT p FROM ProductoMusica p LEFT JOIN FETCH p.artista a LEFT JOIN FETCH p.discografica d " +
+           "WHERE p.artista = :entidad OR p.discografica = :entidad ORDER BY p.id_producto DESC")
+    List<ProductoMusica> findByArtistaOrDiscografica(@Param("entidad") com.crud_relacional.com.entidades.ArtistaEmpresa entidad);
+
+    @Query("SELECT p FROM ProductoMusica p " +
+           "LEFT JOIN FETCH p.artista a " +
+           "LEFT JOIN FETCH p.discografica d " +
+           "WHERE d.id_entidad = :idDiscografica " +
+           "AND (:formato IS NULL OR :formato = '' OR :formato = 'TODOS' OR UPPER(p.formato) = UPPER(:formato)) " +
+           "AND (:artistaId IS NULL OR (a IS NOT NULL AND a.id_entidad = :artistaId)) " +
+           "ORDER BY COALESCE(a.nombre_comercial, p.titulo) ASC, p.formato ASC, p.titulo ASC")
+    List<ProductoMusica> findInventarioByDiscografica(
+            @Param("idDiscografica") Long idDiscografica,
+            @Param("formato") String formato,
+            @Param("artistaId") Long artistaId
+    );
+
+    @Query("SELECT p FROM ProductoMusica p " +
+           "LEFT JOIN FETCH p.artista a " +
+           "LEFT JOIN FETCH p.discografica d " +
+           "WHERE a.id_entidad = :idArtista " +
+           "AND (:formato IS NULL OR :formato = '' OR :formato = 'TODOS' OR UPPER(p.formato) = UPPER(:formato)) " +
+           "ORDER BY p.formato ASC, p.titulo ASC")
+    List<ProductoMusica> findInventarioByArtista(
+            @Param("idArtista") Long idArtista,
+            @Param("formato") String formato
+    );
+
+    @Query("SELECT p FROM ProductoMusica p LEFT JOIN FETCH p.artista a LEFT JOIN FETCH p.discografica d WHERE " +
            "(:formato IS NULL OR :formato = '' OR :formato = 'TODOS' OR UPPER(p.formato) = UPPER(:formato) OR (UPPER(:formato) = 'EQUIPO' AND UPPER(p.formato) = 'EQUIPO_SONIDO')) AND " +
            "(:artista IS NULL OR :artista = '' OR LOWER(p.titulo) LIKE LOWER(CONCAT('%', :artista, '%')) OR (a IS NOT NULL AND LOWER(a.nombre_comercial) LIKE LOWER(CONCAT('%', :artista, '%')))) AND " +
-           "(:discografica IS NULL OR :discografica = '' OR (a IS NOT NULL AND LOWER(a.nombre_comercial) LIKE LOWER(CONCAT('%', :discografica, '%')))) AND " +
+           "(:discografica IS NULL OR :discografica = '' OR (d IS NOT NULL AND LOWER(d.nombre_comercial) LIKE LOWER(CONCAT('%', :discografica, '%'))) OR (a IS NOT NULL AND LOWER(a.nombre_comercial) LIKE LOWER(CONCAT('%', :discografica, '%')))) AND " +
            "(:stockMin IS NULL OR p.stock >= :stockMin) AND " +
            "(:stockMax IS NULL OR p.stock <= :stockMax) " +
            "ORDER BY p.id_producto ASC")

@@ -183,8 +183,8 @@
                                     </a>
                                 </th:block>
 
-                                <!-- Si NO es ADMIN: Botones de Compra y Alquiler normales -->
-                                <th:block th:unless="${(session.usuarioLogueado != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN')) or (session.usuario != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN'))}">
+                                <!-- Si NO es ADMIN, DISCOGRAFICA ni ARTISTA: Botones de Compra y Alquiler normales -->
+                                <th:block th:unless="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN' or session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN' or session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
                                     <button th:if="${prod.stock > 0 and prod.formato != 'EQUIPO_SONIDO'}" type="button" 
                                             class="btn-retro-primary flex-grow-1 text-center btn-add-cart-ajax" 
                                             th:attr="data-id=${prod.id_producto},data-titulo=${prod.titulo}" 

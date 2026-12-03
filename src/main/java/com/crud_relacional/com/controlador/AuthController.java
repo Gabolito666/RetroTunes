@@ -93,9 +93,14 @@ public class AuthController {
             // Redirección según rol
             String rol = usuario.getRol() != null ? usuario.getRol().getNombre_rol() : "CLIENTE";
             if ("ADMIN".equalsIgnoreCase(rol)) {
+                session.removeAttribute("carritoCompras");
                 return "redirect:/catalogo?admin=true";
-            } else if ("DISCOGRAFICA".equalsIgnoreCase(rol) || "ARTISTA".equalsIgnoreCase(rol)) {
-                return "redirect:/catalogo?creator=true";
+            } else if ("DISCOGRAFICA".equalsIgnoreCase(rol)) {
+                session.removeAttribute("carritoCompras");
+                return "redirect:/discografica/reportes";
+            } else if ("ARTISTA".equalsIgnoreCase(rol)) {
+                session.removeAttribute("carritoCompras");
+                return "redirect:/artista/reportes";
             } else {
                 return "redirect:/catalogo";
             }

@@ -48,12 +48,12 @@
                             <i class="bi bi-speaker me-1"></i> Equipos de Sonido
                         </a>
                     </li>
-                    <li class="nav-item" th:if="${(session.usuario != null and session.usuario.rol.nombreRol != 'ADMIN') and (session.usuarioLogueado == null or session.usuarioLogueado.rol.nombre_rol != 'ADMIN')}">
+                    <li class="nav-item" th:if="${(session.usuario != null and session.usuario.rol != null and session.usuario.rol.nombreRol != 'ADMIN' and session.usuario.rol.nombreRol != 'DISCOGRAFICA' and session.usuario.rol.nombreRol != 'ARTISTA') and (session.usuarioLogueado == null or (session.usuarioLogueado.rol != null and session.usuarioLogueado.rol.nombre_rol != 'ADMIN' and session.usuarioLogueado.rol.nombre_rol != 'DISCOGRAFICA' and session.usuarioLogueado.rol.nombre_rol != 'ARTISTA'))}">
                         <a class="nav-link" th:href="@{/alquileres/mis-reservas}">
                             <i class="bi bi-calendar-check me-1"></i> Mis Alquileres
                         </a>
                     </li>
-                    <li class="nav-item" th:if="${(session.usuario != null and session.usuario.rol.nombreRol != 'ADMIN') and (session.usuarioLogueado == null or session.usuarioLogueado.rol.nombre_rol != 'ADMIN')}">
+                    <li class="nav-item" th:if="${(session.usuario != null and session.usuario.rol != null and session.usuario.rol.nombreRol != 'ADMIN' and session.usuario.rol.nombreRol != 'DISCOGRAFICA' and session.usuario.rol.nombreRol != 'ARTISTA') and (session.usuarioLogueado == null or (session.usuarioLogueado.rol != null and session.usuarioLogueado.rol.nombre_rol != 'ADMIN' and session.usuarioLogueado.rol.nombre_rol != 'DISCOGRAFICA' and session.usuarioLogueado.rol.nombre_rol != 'ARTISTA'))}">
                         <a class="nav-link" th:href="@{/compras/mis-compras}">
                             <i class="bi bi-receipt me-1"></i> Mis Compras
                         </a>
@@ -91,6 +91,16 @@
                     <li class="nav-item" th:if="${(session.usuarioLogueado != null and (session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA')) or (session.usuario != null and (session.usuario.rol.nombreRol == 'ARTISTA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA'))}">
                         <a class="nav-link text-success" th:href="@{/artista/liquidacion}">
                             <i class="bi bi-cash-coin me-1"></i> Regalías
+                        </a>
+                    </li>
+                    <li class="nav-item" th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and session.usuarioLogueado.rol.nombre_rol == 'ARTISTA') or (session.usuario != null and session.usuario.rol != null and session.usuario.rol.nombreRol == 'ARTISTA')}">
+                        <a class="nav-link text-info" th:href="@{/artista/reportes}">
+                            <i class="bi bi-file-earmark-bar-graph me-1"></i> Reportes
+                        </a>
+                    </li>
+                    <li class="nav-item" th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA') or (session.usuario != null and session.usuario.rol != null and session.usuario.rol.nombreRol == 'DISCOGRAFICA')}">
+                        <a class="nav-link text-info" th:href="@{/discografica/reportes}">
+                            <i class="bi bi-file-earmark-bar-graph me-1"></i> Reportes
                         </a>
                     </li>
                     <li class="nav-item" th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA') or (session.usuario != null and session.usuario.rol.nombreRol == 'DISCOGRAFICA')}">
@@ -171,7 +181,7 @@
                         </ul>
                     </div>
 
-                    <a th:if="${(session.usuario == null or session.usuario.rol.nombreRol != 'ADMIN') and (session.usuarioLogueado == null or session.usuarioLogueado.rol.nombre_rol != 'ADMIN')}" 
+                    <a th:if="${(session.usuario == null or (session.usuario.rol != null and session.usuario.rol.nombreRol != 'ADMIN' and session.usuario.rol.nombreRol != 'DISCOGRAFICA' and session.usuario.rol.nombreRol != 'ARTISTA')) and (session.usuarioLogueado == null or (session.usuarioLogueado.rol != null and session.usuarioLogueado.rol.nombre_rol != 'ADMIN' and session.usuarioLogueado.rol.nombre_rol != 'DISCOGRAFICA' and session.usuarioLogueado.rol.nombre_rol != 'ARTISTA'))}" 
                        th:href="@{/compras/carrito}" class="btn-retro-secondary position-relative me-1" id="cartNavButton">
                         <i class="bi bi-cart3 me-1"></i> Carrito
                         <span id="cartBadgeCount" class="badge rounded-pill bg-danger ms-1" 

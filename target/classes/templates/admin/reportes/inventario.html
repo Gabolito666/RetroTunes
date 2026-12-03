@@ -170,10 +170,13 @@
                                 <small th:if="${p.fecha_lanzamiento != null and !#strings.isEmpty(p.fecha_lanzamiento)}" class="meta-mono text-muted" style="font-size: 0.72rem;" th:text="'Lanzamiento: ' + ${p.fecha_lanzamiento}">1973</small>
                             </td>
                             <td>
-                                <span th:if="${p.artista != null}" class="badge bg-dark border border-secondary text-secondary small">
-                                    <i class="bi bi-building me-1"></i><span th:text="${p.artista.nombre_comercial}">Discográfica</span>
+                                <span th:if="${p.artista != null}" class="badge bg-dark border border-secondary text-light small me-1 mb-1">
+                                    <i class="bi bi-mic me-1"></i><span th:text="${p.artista.nombre_comercial}">Artista</span>
                                 </span>
-                                <span th:unless="${p.artista != null}" class="text-muted small">Catálogo Propio</span>
+                                <span th:if="${p.discografica != null}" class="badge bg-success-subtle text-success border border-success-subtle small">
+                                    <i class="bi bi-building me-1"></i><span th:text="${p.discografica.nombre_comercial}">Discográfica</span>
+                                </span>
+                                <span th:if="${p.artista == null and p.discografica == null}" class="text-muted small">Catálogo Propio</span>
                             </td>
                             <td class="text-end meta-mono text-light" th:text="'$' + ${#numbers.formatDecimal(p.precio_venta, 1, 2)}">$0.00</td>
                             <td class="text-end meta-mono text-secondary" th:text="'$' + ${#numbers.formatDecimal(p.precio_alquiler_dia, 1, 2)} + ' /d'">$0.00</td>
@@ -183,7 +186,7 @@
                                       th:text="${p.stock} + ' uds'">0 uds</span>
                             </td>
                             <td class="text-end meta-mono price-display fw-bold" 
-                                th:text="'$' + ${#numbers.formatDecimal(p.precio_venta.multiply(T(java.math.BigDecimal).valueOf(p.stock)), 1, 2)}">$0.00</td>
+                                th:text="'$' + ${#numbers.formatDecimal(p.precio_venta != null and p.stock != null ? p.precio_venta * p.stock : 0, 1, 2)}">$0.00</td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center gap-1">
                                     <a th:href="@{'/catalogo/' + ${p.id_producto}}" class="btn-retro-secondary btn-sm py-0 px-2" title="Ver Detalle">

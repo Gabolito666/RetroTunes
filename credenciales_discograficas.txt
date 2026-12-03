@@ -1,0 +1,398 @@
+====================================================================================
+RETROTUNES - CREDENCIALES DE USUARIOS CON ROL DISCOGRAFICA
+Generado: 2026-12-02 16:25:56
+Total de discográficas registradas: 32
+Nota: Todas las contraseñas están almacenadas en PostgreSQL (Supabase) con cifrado BCrypt.
+====================================================================================
+
+ID   | DISCOGRAFICA                 | CORREO (USUARIO)                     | CONTRASENA      
+-----+------------------------------+--------------------------------------+------------------
+6    | Apple Records                | apple.records@retrotunes.com         | _65N*eHPL4CQqu  
+7    | Atlantic Records             | atlantic.records@retrotunes.com      | AD6aqvtz!jByyk  
+8    | BMG Ariola                   | bmg.ariola@retrotunes.com            | pbU@SUpPPL244p  
+9    | Capitol Records              | capitol.records@retrotunes.com       | No2Qs*2$6E7n@!  
+10   | Carosello Records            | carosello.records@retrotunes.com     | Vau#G-*P9thkU6  
+11   | Columbia Records             | columbia.records@retrotunes.com      | EG7tFdMPe#ap_F  
+12   | Creation Records             | creation.records@retrotunes.com      | TPTwgwC7F36!h$  
+13   | Domino Recording Company     | domino.records@retrotunes.com        | BBAzh9@X!kS4@!  
+14   | Elektra Records              | elektra.records@retrotunes.com       | X36T!XZxtDAoqe  
+15   | EMI Records                  | emi.records@retrotunes.com           | WJ78tMRL*rWRSm  
+16   | Epic Records                 | epic.records@retrotunes.com          | QGaEvodxeRmt*9  
+17   | Fiction Records              | fiction.records@retrotunes.com       | V*2Na7C!5hTF4M  
+18   | Food Records                 | food.records@retrotunes.com          | M-Du!xjEPfppL5  
+19   | Geffen Records               | geffen.records@retrotunes.com        | X6v$Ye8PGif!x2  
+20   | Harvest Records              | harvest.records@retrotunes.com       | tj*8Pqh26KaAgV  
+21   | Interdisc                    | interdisc@retrotunes.com             | *Am3SCCMpAHp73  
+22   | Interscope Records           | interscope.records@retrotunes.com    | KGHJoP5eqR*Xn!  
+23   | Island Records               | island.records@retrotunes.com        | khtwGRgh2_C#mr  
+24   | Mute Records                 | mute.records@retrotunes.com          | xHN4-B76ZQu7Ny  
+25   | Parlophone Records           | parlophone.records@retrotunes.com    | $k8fnezA6ZrYDu  
+26   | Pink Floyd Records           | pinkfloyd.records@retrotunes.com     | @8zudR9*t74FFD  
+27   | Producciones Twins           | producciones.twins@retrotunes.com    | gNf_VtZNtv$_7t  
+28   | RCA Records                  | rca.records@retrotunes.com           | EL32wRSU3kG*6y  
+29   | Reprise Records              | reprise.records@retrotunes.com       | z52*#pSjJNbC6q  
+30   | Republic Records             | republic.records@retrotunes.com      | $_jFcE3-nwLS6X  
+31   | Roswell Records              | roswell.records@retrotunes.com       | Qjn5CBNu7Wv@vd  
+32   | Sire Records                 | sire.records@retrotunes.com          | *!U94S*C4iFxcw  
+33   | Sony Music Entertainment     | sony.music@retrotunes.com            | #!e-t3S3ZAFztz  
+34   | Universal Music Group        | universal.music@retrotunes.com       | @NfHWr2uNt6#Qf  
+35   | Virgin Records               | virgin.records@retrotunes.com        | U29c-S!CFd49kT  
+36   | Warner Records               | warner.records@retrotunes.com        | My7$r5PAfMr*7D  
+37   | XL Recordings                | xl.recordings@retrotunes.com         | x4vVQVR@mpADs4  
+
+====================================================================================
+DETALLE COMPLETO POR DISCOGRAFICA
+====================================================================================
+
+Discográfica        : Apple Records
+Nombre completo     : Representante Apple Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 6
+ID Entidad (BD)     : 2
+Correo (Login)      : apple.records@retrotunes.com
+Contraseña          : _65N*eHPL4CQqu
+NIT (Referencia)    : 901.100.001-5
+Teléfono            : +57 601 700 0101
+Artistas asociados  : The Beatles (Abbey Road, 1)
+------------------------------------------------------------------------------------
+Discográfica        : Atlantic Records
+Nombre completo     : Representante Atlantic Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 7
+ID Entidad (BD)     : 3
+Correo (Login)      : atlantic.records@retrotunes.com
+Contraseña          : AD6aqvtz!jByyk
+NIT (Referencia)    : 901.100.002-2
+Teléfono            : +57 601 700 0102
+Artistas asociados  : Led Zeppelin (Led Zeppelin IV)
+------------------------------------------------------------------------------------
+Discográfica        : BMG Ariola
+Nombre completo     : Representante BMG Ariola
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 8
+ID Entidad (BD)     : 4
+Correo (Login)      : bmg.ariola@retrotunes.com
+Contraseña          : pbU@SUpPPL244p
+NIT (Referencia)    : 901.100.003-1
+Teléfono            : +57 601 700 0103
+Artistas asociados  : Caifanes (El Silencio), Gustavo Cerati, Soda Stereo (MTV Unplugged)
+------------------------------------------------------------------------------------
+Discográfica        : Capitol Records
+Nombre completo     : Representante Capitol Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 9
+ID Entidad (BD)     : 5
+Correo (Login)      : capitol.records@retrotunes.com
+Contraseña          : No2Qs*2$6E7n@!
+NIT (Referencia)    : 901.100.004-7
+Teléfono            : +57 601 700 0104
+Artistas asociados  : Radiohead (Kid A), Pink Floyd (edición EE. UU.)
+------------------------------------------------------------------------------------
+Discográfica        : Carosello Records
+Nombre completo     : Representante Carosello Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 10
+ID Entidad (BD)     : 6
+Correo (Login)      : carosello.records@retrotunes.com
+Contraseña          : Vau#G-*P9thkU6
+NIT (Referencia)    : 901.100.005-4
+Teléfono            : +57 601 700 0105
+Artistas asociados  : Toto Cutugno (L'italiano)
+------------------------------------------------------------------------------------
+Discográfica        : Columbia Records
+Nombre completo     : Representante Columbia Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 11
+ID Entidad (BD)     : 7
+Correo (Login)      : columbia.records@retrotunes.com
+Contraseña          : EG7tFdMPe#ap_F
+NIT (Referencia)    : 901.100.006-1
+Teléfono            : +57 601 700 0106
+Artistas asociados  : Miles Davis (Kind of Blue), Daft Punk (Random Access Memories), The Clash (London Calling)
+------------------------------------------------------------------------------------
+Discográfica        : Creation Records
+Nombre completo     : Representante Creation Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 12
+ID Entidad (BD)     : 8
+Correo (Login)      : creation.records@retrotunes.com
+Contraseña          : TPTwgwC7F36!h$
+NIT (Referencia)    : 901.100.007-9
+Teléfono            : +57 601 700 0107
+Artistas asociados  : Oasis ((What's the Story) Morning Glory?)
+------------------------------------------------------------------------------------
+Discográfica        : Domino Recording Company
+Nombre completo     : Representante Domino Recording Company
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 13
+ID Entidad (BD)     : 9
+Correo (Login)      : domino.records@retrotunes.com
+Contraseña          : BBAzh9@X!kS4@!
+NIT (Referencia)    : 901.100.008-6
+Teléfono            : +57 601 700 0108
+Artistas asociados  : Arctic Monkeys (AM)
+------------------------------------------------------------------------------------
+Discográfica        : Elektra Records
+Nombre completo     : Representante Elektra Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 14
+ID Entidad (BD)     : 10
+Correo (Login)      : elektra.records@retrotunes.com
+Contraseña          : X36T!XZxtDAoqe
+NIT (Referencia)    : 901.100.009-3
+Teléfono            : +57 601 700 0109
+Artistas asociados  : Metallica (Master of Puppets)
+------------------------------------------------------------------------------------
+Discográfica        : EMI Records
+Nombre completo     : Representante EMI Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 15
+ID Entidad (BD)     : 11
+Correo (Login)      : emi.records@retrotunes.com
+Contraseña          : WJ78tMRL*rWRSm
+NIT (Referencia)    : 901.100.010-1
+Teléfono            : +57 601 700 0110
+Artistas asociados  : Queen (A Night at the Opera, Greatest Hits), Los Prisioneros (Corazones), Enanitos Verdes (Big Bang)
+------------------------------------------------------------------------------------
+Discográfica        : Epic Records
+Nombre completo     : Representante Epic Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 16
+ID Entidad (BD)     : 12
+Correo (Login)      : epic.records@retrotunes.com
+Contraseña          : QGaEvodxeRmt*9
+NIT (Referencia)    : 901.100.011-9
+Teléfono            : +57 601 700 0111
+Artistas asociados  : Michael Jackson (Thriller), Pearl Jam (Ten)
+------------------------------------------------------------------------------------
+Discográfica        : Fiction Records
+Nombre completo     : Representante Fiction Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 17
+ID Entidad (BD)     : 13
+Correo (Login)      : fiction.records@retrotunes.com
+Contraseña          : V*2Na7C!5hTF4M
+NIT (Referencia)    : 901.100.012-6
+Teléfono            : +57 601 700 0112
+Artistas asociados  : The Cure (Disintegration)
+------------------------------------------------------------------------------------
+Discográfica        : Food Records
+Nombre completo     : Representante Food Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 18
+ID Entidad (BD)     : 14
+Correo (Login)      : food.records@retrotunes.com
+Contraseña          : M-Du!xjEPfppL5
+NIT (Referencia)    : 901.100.013-3
+Teléfono            : +57 601 700 0113
+Artistas asociados  : Blur (Parklife)
+------------------------------------------------------------------------------------
+Discográfica        : Geffen Records
+Nombre completo     : Representante Geffen Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 19
+ID Entidad (BD)     : 15
+Correo (Login)      : geffen.records@retrotunes.com
+Contraseña          : X6v$Ye8PGif!x2
+NIT (Referencia)    : 901.100.014-0
+Teléfono            : +57 601 700 0114
+Artistas asociados  : Nirvana (Nevermind, In Utero / DGC-Geffen), Guns N' Roses (Appetite for Destruction)
+------------------------------------------------------------------------------------
+Discográfica        : Harvest Records
+Nombre completo     : Representante Harvest Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 20
+ID Entidad (BD)     : 16
+Correo (Login)      : harvest.records@retrotunes.com
+Contraseña          : tj*8Pqh26KaAgV
+NIT (Referencia)    : 901.100.015-8
+Teléfono            : +57 601 700 0115
+Artistas asociados  : Pink Floyd (The Dark Side of the Moon)
+------------------------------------------------------------------------------------
+Discográfica        : Interdisc
+Nombre completo     : Representante Interdisc
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 21
+ID Entidad (BD)     : 17
+Correo (Login)      : interdisc@retrotunes.com
+Contraseña          : *Am3SCCMpAHp73
+NIT (Referencia)    : 901.100.016-5
+Teléfono            : +57 601 700 0116
+Artistas asociados  : Charly García (Clics Modernos / SG Discos - Interdisc)
+------------------------------------------------------------------------------------
+Discográfica        : Interscope Records
+Nombre completo     : Representante Interscope Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 22
+ID Entidad (BD)     : 18
+Correo (Login)      : interscope.records@retrotunes.com
+Contraseña          : KGHJoP5eqR*Xn!
+NIT (Referencia)    : 901.100.017-2
+Teléfono            : +57 601 700 0117
+Artistas asociados  : Gracie Abrams (The Secret of Us, Good Riddance, This Is What It Feels Like)
+------------------------------------------------------------------------------------
+Discográfica        : Island Records
+Nombre completo     : Representante Island Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 23
+ID Entidad (BD)     : 19
+Correo (Login)      : island.records@retrotunes.com
+Contraseña          : khtwGRgh2_C#mr
+NIT (Referencia)    : 901.100.018-1
+Teléfono            : +57 601 700 0118
+Artistas asociados  : Bob Marley & The Wailers (Exodus), U2 (The Joshua Tree)
+------------------------------------------------------------------------------------
+Discográfica        : Mute Records
+Nombre completo     : Representante Mute Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 24
+ID Entidad (BD)     : 20
+Correo (Login)      : mute.records@retrotunes.com
+Contraseña          : xHN4-B76ZQu7Ny
+NIT (Referencia)    : 901.100.019-7
+Teléfono            : +57 601 700 0119
+Artistas asociados  : Depeche Mode (Violator)
+------------------------------------------------------------------------------------
+Discográfica        : Parlophone Records
+Nombre completo     : Representante Parlophone Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 25
+ID Entidad (BD)     : 21
+Correo (Login)      : parlophone.records@retrotunes.com
+Contraseña          : $k8fnezA6ZrYDu
+NIT (Referencia)    : 901.100.020-5
+Teléfono            : +57 601 700 0120
+Artistas asociados  : Gorillaz (Gorillaz, Demon Days, Plastic Beach), Coldplay (A Rush of Blood to the Head), Radiohead (OK Computer)
+------------------------------------------------------------------------------------
+Discográfica        : Pink Floyd Records
+Nombre completo     : Representante Pink Floyd Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 26
+ID Entidad (BD)     : 22
+Correo (Login)      : pinkfloyd.records@retrotunes.com
+Contraseña          : @8zudR9*t74FFD
+NIT (Referencia)    : 901.100.021-2
+Teléfono            : +57 601 700 0121
+Artistas asociados  : Pink Floyd (The Dark Side of the Moon - 50th Anniversary)
+------------------------------------------------------------------------------------
+Discográfica        : Producciones Twins
+Nombre completo     : Representante Producciones Twins
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 27
+ID Entidad (BD)     : 23
+Correo (Login)      : producciones.twins@retrotunes.com
+Contraseña          : gNf_VtZNtv$_7t
+NIT (Referencia)    : 901.100.022-1
+Teléfono            : +57 601 700 0122
+Artistas asociados  : Hombres G (Hombres G, La cagaste... Burt Lancaster)
+------------------------------------------------------------------------------------
+Discográfica        : RCA Records
+Nombre completo     : Representante RCA Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 28
+ID Entidad (BD)     : 24
+Correo (Login)      : rca.records@retrotunes.com
+Contraseña          : EL32wRSU3kG*6y
+NIT (Referencia)    : 901.100.023-7
+Teléfono            : +57 601 700 0123
+Artistas asociados  : David Bowie (The Rise and Fall of Ziggy Stardust)
+------------------------------------------------------------------------------------
+Discográfica        : Reprise Records
+Nombre completo     : Representante Reprise Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 29
+ID Entidad (BD)     : 25
+Correo (Login)      : reprise.records@retrotunes.com
+Contraseña          : z52*#pSjJNbC6q
+NIT (Referencia)    : 901.100.024-4
+Teléfono            : +57 601 700 0124
+Artistas asociados  : Green Day (Dookie, American Idiot, 21st Century Breakdown)
+------------------------------------------------------------------------------------
+Discográfica        : Republic Records
+Nombre completo     : Representante Republic Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 30
+ID Entidad (BD)     : 26
+Correo (Login)      : republic.records@retrotunes.com
+Contraseña          : $_jFcE3-nwLS6X
+NIT (Referencia)    : 901.100.025-1
+Teléfono            : +57 601 700 0125
+Artistas asociados  : Noah Kahan (Stick Season, Busyhead, I Was / I Am)
+------------------------------------------------------------------------------------
+Discográfica        : Roswell Records
+Nombre completo     : Representante Roswell Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 31
+ID Entidad (BD)     : 27
+Correo (Login)      : roswell.records@retrotunes.com
+Contraseña          : Qjn5CBNu7Wv@vd
+NIT (Referencia)    : 901.100.026-9
+Teléfono            : +57 601 700 0126
+Artistas asociados  : Foo Fighters (The Colour and the Shape)
+------------------------------------------------------------------------------------
+Discográfica        : Sire Records
+Nombre completo     : Representante Sire Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 32
+ID Entidad (BD)     : 28
+Correo (Login)      : sire.records@retrotunes.com
+Contraseña          : *!U94S*C4iFxcw
+NIT (Referencia)    : 901.100.027-6
+Teléfono            : +57 601 700 0127
+Artistas asociados  : Madonna (Like a Virgin)
+------------------------------------------------------------------------------------
+Discográfica        : Sony Music Entertainment
+Nombre completo     : Representante Sony Music Entertainment
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 33
+ID Entidad (BD)     : 29
+Correo (Login)      : sony.music@retrotunes.com
+Contraseña          : #!e-t3S3ZAFztz
+NIT (Referencia)    : 901.100.028-3
+Teléfono            : +57 601 700 0128
+Artistas asociados  : Soda Stereo (Signos, Canción Animal), Gustavo Cerati (Bocanada), Enanitos Verdes (Contrarreloj, Habitaciones Extrañas)
+------------------------------------------------------------------------------------
+Discográfica        : Universal Music Group
+Nombre completo     : Representante Universal Music Group
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 34
+ID Entidad (BD)     : 30
+Correo (Login)      : universal.music@retrotunes.com
+Contraseña          : @NfHWr2uNt6#Qf
+NIT (Referencia)    : 901.100.029-0
+Teléfono            : +57 601 700 0129
+Artistas asociados  : Enanitos Verdes (Tracción Acústica)
+------------------------------------------------------------------------------------
+Discográfica        : Virgin Records
+Nombre completo     : Representante Virgin Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 35
+ID Entidad (BD)     : 31
+Correo (Login)      : virgin.records@retrotunes.com
+Contraseña          : U29c-S!CFd49kT
+NIT (Referencia)    : 901.100.030-9
+Teléfono            : +57 601 700 0130
+Artistas asociados  : Daft Punk (Discovery)
+------------------------------------------------------------------------------------
+Discográfica        : Warner Records
+Nombre completo     : Representante Warner Records
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 36
+ID Entidad (BD)     : 32
+Correo (Login)      : warner.records@retrotunes.com
+Contraseña          : My7$r5PAfMr*7D
+NIT (Referencia)    : 901.100.031-6
+Teléfono            : +57 601 700 0131
+Artistas asociados  : Fleetwood Mac (Rumours), Red Hot Chili Peppers (Californication), R.E.M. (Automatic for the People), Linkin Park (Hybrid Theory), Fito Páez (El Amor Después del Amor), Hombres G (Peligrosamente Juntos)
+------------------------------------------------------------------------------------
+Discográfica        : XL Recordings
+Nombre completo     : Representante XL Recordings
+Rol                 : DISCOGRAFICA
+ID Usuario (BD)     : 37
+ID Entidad (BD)     : 33
+Correo (Login)      : xl.recordings@retrotunes.com
+Contraseña          : x4vVQVR@mpADs4
+NIT (Referencia)    : 901.100.032-3
+Teléfono            : +57 601 700 0132
+Artistas asociados  : Radiohead (OK Computer OKNOTOK 1997-2017)
+------------------------------------------------------------------------------------

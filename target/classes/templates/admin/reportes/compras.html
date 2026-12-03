@@ -171,10 +171,16 @@
                                 </div>
                             </td>
                             <td>
-                                <span th:if="${d.producto != null and d.producto.artista != null}" class="badge bg-dark border border-secondary text-secondary small">
-                                    <i class="bi bi-building me-1"></i><span th:text="${d.producto.artista.nombre_comercial}">Discográfica</span>
-                                </span>
-                                <span th:unless="${d.producto != null and d.producto.artista != null}" class="text-muted small">Catálogo Propio</span>
+                                <th:block th:if="${d.producto != null}">
+                                    <span th:if="${d.producto.artista != null}" class="badge bg-dark border border-secondary text-light small me-1 mb-1">
+                                        <i class="bi bi-mic me-1"></i><span th:text="${d.producto.artista.nombre_comercial}">Artista</span>
+                                    </span>
+                                    <span th:if="${d.producto.discografica != null}" class="badge bg-success-subtle text-success border border-success-subtle small">
+                                        <i class="bi bi-building me-1"></i><span th:text="${d.producto.discografica.nombre_comercial}">Discográfica</span>
+                                    </span>
+                                    <span th:if="${d.producto.artista == null and d.producto.discografica == null}" class="text-muted small">Catálogo Propio</span>
+                                </th:block>
+                                <span th:if="${d.producto == null}" class="text-muted small">Catálogo Propio</span>
                             </td>
                             <td class="text-center meta-mono text-light fw-medium" th:text="${d.cantidad}">1</td>
                             <td class="text-end meta-mono text-secondary" th:text="'$' + ${#numbers.formatDecimal(d.precio_unitario, 1, 2)}">$0.00</td>

@@ -46,6 +46,32 @@ public class VentaController {
         return carrito;
     }
 
+    private Usuario obtenerUsuarioActual(HttpSession session) {
+        return ReporteVentasHelper.obtenerUsuarioActual(session);
+    }
+
+    private String obtenerRol(Usuario usuario) {
+        return ReporteVentasHelper.obtenerRol(usuario);
+    }
+
+    private boolean esCreadorOEtiqueta(Usuario usuario) {
+        String rol = obtenerRol(usuario);
+        return "DISCOGRAFICA".equalsIgnoreCase(rol) || "ARTISTA".equalsIgnoreCase(rol);
+    }
+
+    private boolean esPerfilBloqueadoCompras(Usuario usuario) {
+        return ReporteVentasHelper.esPerfilBloqueadoCompras(usuario);
+    }
+
+    private String redirigirCreadorOEtiqueta(HttpSession session, Usuario usuario, RedirectAttributes redirectAttributes, String mensaje) {
+        if (esCreadorOEtiqueta(usuario)) {
+            session.removeAttribute(SESSION_CARRITO);
+            redirectAttributes.addFlashAttribute("errorAcceso", mensaje);
+            return "redirect:" + ReporteVentasHelper.rutaReportesPorRol(obtenerRol(usuario));
+        }
+        return null;
+    }
+
     private BigDecimal calcularTotal(Map<Long, ItemCarrito> carrito) {
         return carrito.values().stream()
                 .map(ItemCarrito::getSubtotal)
@@ -169,16 +195,24 @@ public class VentaController {
     @GetMapping({"/historial", "/mis-compras"})
     @Transactional(readOnly = true)
     public String verHistorialCompras(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
         if (usuarioEnSesion == null) {
             redirectAttributes.addFlashAttribute("mensajeError", "Debes iniciar sesión para consultar tu historial de compras.");
             return "redirect:/login";
         }
 
+        String redirect = redirigirCreadorOEtiqueta(session, usuarioEnSesion, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(usuarioEnSesion) + " no realizan compras ni poseen historial de compras.");
+        if (redirect != null) return redirect;
+
         Usuario cliente = usuarioRepository.findById(usuarioEnSesion.getId_usuario()).orElse(null);
         if (cliente == null) {
             return "redirect:/login";
         }
+
+        String redirectDb = redirigirCreadorOEtiqueta(session, cliente, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(cliente) + " no realizan compras ni poseen historial de compras.");
+        if (redirectDb != null) return redirectDb;
 
         List<Venta> compras = ventaRepository.findByClienteConDetallesOrderByFechaHoraDesc(cliente);
         if (compras == null || compras.isEmpty()) {
@@ -194,7 +228,12 @@ public class VentaController {
     }
 
     @GetMapping("/carrito")
-    public String verCarrito(HttpSession session, Model model) {
+    public String verCarrito(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
+        Usuario usuario = obtenerUsuarioActual(session);
+        String redirect = redirigirCreadorOEtiqueta(session, usuario, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(usuario) + " no pueden acceder al carrito de compras.");
+        if (redirect != null) return redirect;
+
         Map<Long, ItemCarrito> carrito = obtenerCarrito(session);
         model.addAttribute("items", carrito.values());
         model.addAttribute("total", calcularTotal(carrito));
@@ -216,11 +255,14 @@ public class VentaController {
                                                    HttpSession session) {
         Map<String, Object> resp = new HashMap<>();
 
-        // Bloqueo de compras para Administradores
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
-        if (usuarioEnSesion != null && usuarioEnSesion.getRol() != null && "ADMIN".equalsIgnoreCase(usuarioEnSesion.getRol().getNombre_rol())) {
+        // Bloqueo de compras para Administradores, Discográficas y Artistas
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
+        if (esPerfilBloqueadoCompras(usuarioEnSesion)) {
+            String rol = obtenerRol(usuarioEnSesion);
             resp.put("success", false);
-            resp.put("mensaje", "Acción restringida: El perfil Administrador no puede realizar compras.");
+            resp.put("mensaje", "ADMIN".equalsIgnoreCase(rol)
+                    ? "Acción restringida: El perfil Administrador no puede realizar compras."
+                    : "Acción restringida: Las cuentas con rol " + rol + " no pueden acceder al carrito ni comprar productos.");
             return resp;
         }
 
@@ -276,6 +318,10 @@ public class VentaController {
     public String incrementarCantidad(@RequestParam("idProducto") Long idProducto,
                                       HttpSession session,
                                       RedirectAttributes redirectAttributes) {
+        Usuario u = obtenerUsuarioActual(session);
+        String redirect = redirigirCreadorOEtiqueta(session, u, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(u) + " no pueden usar el carrito.");
+        if (redirect != null) return redirect;
         Map<Long, ItemCarrito> carrito = obtenerCarrito(session);
         ItemCarrito item = carrito.get(idProducto);
         if (item == null) {
@@ -299,6 +345,10 @@ public class VentaController {
     public String decrementarCantidad(@RequestParam("idProducto") Long idProducto,
                                       HttpSession session,
                                       RedirectAttributes redirectAttributes) {
+        Usuario u = obtenerUsuarioActual(session);
+        String redirect = redirigirCreadorOEtiqueta(session, u, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(u) + " no pueden usar el carrito.");
+        if (redirect != null) return redirect;
         Map<Long, ItemCarrito> carrito = obtenerCarrito(session);
         ItemCarrito item = carrito.get(idProducto);
         if (item == null) {
@@ -319,8 +369,11 @@ public class VentaController {
                                    @RequestParam(value = "cantidad", defaultValue = "1") Integer cantidad,
                                    HttpSession session,
                                    RedirectAttributes redirectAttributes) {
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
-        if (usuarioEnSesion != null && usuarioEnSesion.getRol() != null && "ADMIN".equalsIgnoreCase(usuarioEnSesion.getRol().getNombre_rol())) {
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
+        if (esPerfilBloqueadoCompras(usuarioEnSesion)) {
+            String redirect = redirigirCreadorOEtiqueta(session, usuarioEnSesion, redirectAttributes,
+                    "Acción restringida: Las cuentas con rol " + obtenerRol(usuarioEnSesion) + " no pueden agregar productos al carrito.");
+            if (redirect != null) return redirect;
             redirectAttributes.addFlashAttribute("errorStock", "Acción restringida: Los administradores no pueden agregar productos al carrito.");
             return "redirect:/catalogo/" + idProducto;
         }
@@ -369,6 +422,10 @@ public class VentaController {
                                      @RequestParam("cantidad") Integer cantidad,
                                      HttpSession session,
                                      RedirectAttributes redirectAttributes) {
+        Usuario u = obtenerUsuarioActual(session);
+        String redirect = redirigirCreadorOEtiqueta(session, u, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(u) + " no pueden usar el carrito.");
+        if (redirect != null) return redirect;
         Map<Long, ItemCarrito> carrito = obtenerCarrito(session);
         if (cantidad == null || cantidad <= 0) {
             carrito.remove(idProducto);
@@ -396,6 +453,10 @@ public class VentaController {
     public String eliminarDelCarrito(@RequestParam("idProducto") Long idProducto,
                                      HttpSession session,
                                      RedirectAttributes redirectAttributes) {
+        Usuario u = obtenerUsuarioActual(session);
+        String redirect = redirigirCreadorOEtiqueta(session, u, redirectAttributes,
+                "Acceso restringido: Las cuentas con rol " + obtenerRol(u) + " no pueden usar el carrito.");
+        if (redirect != null) return redirect;
         Map<Long, ItemCarrito> carrito = obtenerCarrito(session);
         carrito.remove(idProducto);
         redirectAttributes.addFlashAttribute("mensajeExito", "Ítem eliminado del carrito.");
@@ -404,13 +465,16 @@ public class VentaController {
 
     @GetMapping("/checkout")
     public String mostrarCheckout(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
-        Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
+        Usuario usuario = obtenerUsuarioActual(session);
         if (usuario == null) {
             redirectAttributes.addFlashAttribute("mensajeError", "Debes iniciar sesión para realizar la compra.");
             return "redirect:/login";
         }
 
-        if (usuario.getRol() != null && "ADMIN".equalsIgnoreCase(usuario.getRol().getNombre_rol())) {
+        if (esPerfilBloqueadoCompras(usuario)) {
+            String redirect = redirigirCreadorOEtiqueta(session, usuario, redirectAttributes,
+                    "Acción restringida: Las cuentas con rol " + obtenerRol(usuario) + " tienen bloqueada la función de compra.");
+            if (redirect != null) return redirect;
             redirectAttributes.addFlashAttribute("errorStock", "Acción restringida: Los administradores tienen bloqueada la función de compra.");
             return "redirect:/catalogo";
         }
@@ -432,7 +496,7 @@ public class VentaController {
     public String procesarCheckout(@RequestParam("metodoPago") String metodoPago,
                                    HttpSession session,
                                    RedirectAttributes redirectAttributes) {
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
         if (usuarioEnSesion == null) {
             return "redirect:/login";
         }
@@ -443,7 +507,10 @@ public class VentaController {
             return "redirect:/login";
         }
 
-        if (cliente.getRol() != null && "ADMIN".equalsIgnoreCase(cliente.getRol().getNombre_rol())) {
+        if (esPerfilBloqueadoCompras(cliente)) {
+            String redirect = redirigirCreadorOEtiqueta(session, cliente, redirectAttributes,
+                    "Acción denegada: Las cuentas con rol " + obtenerRol(cliente) + " no pueden procesar compras.");
+            if (redirect != null) return redirect;
             redirectAttributes.addFlashAttribute("errorStock", "Acción denegada: El perfil Administrador tiene bloqueada la operación de compra.");
             return "redirect:/catalogo";
         }

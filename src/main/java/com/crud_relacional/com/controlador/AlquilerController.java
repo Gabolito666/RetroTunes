@@ -41,6 +41,14 @@ public class AlquilerController {
         this.usuarioRepository = usuarioRepository;
     }
 
+    private Usuario obtenerUsuarioActual(HttpSession session) {
+        return ReporteVentasHelper.obtenerUsuarioActual(session);
+    }
+
+    private String obtenerRol(Usuario usuario) {
+        return ReporteVentasHelper.obtenerRol(usuario);
+    }
+
     /**
      * Mapeo para GET /alquileres y GET /alquileres/reserva
      * Habilitado para TODO el catálogo: Equipos de Sonido, Vinilos, Cassettes y CDs
@@ -50,13 +58,12 @@ public class AlquilerController {
                                            @RequestParam(value = "productoId", required = false) Long productoId,
                                            HttpSession session,
                                            Model model) {
-        Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
-        if (usuario == null) {
-            usuario = (Usuario) session.getAttribute("usuario");
-        }
+        Usuario usuario = obtenerUsuarioActual(session);
+        String rol = obtenerRol(usuario);
 
-        boolean esAdmin = usuario != null && usuario.getRol() != null && 
-                ("ADMIN".equalsIgnoreCase(usuario.getRol().getNombre_rol()) || "ADMIN".equalsIgnoreCase(usuario.getRol().getNombreRol()));
+        boolean esAdmin = "ADMIN".equalsIgnoreCase(rol);
+        boolean esDiscografica = "DISCOGRAFICA".equalsIgnoreCase(rol);
+        boolean esArtista = "ARTISTA".equalsIgnoreCase(rol);
 
         Long itemSeleccionado = equipoId != null ? equipoId : productoId;
 
@@ -69,6 +76,9 @@ public class AlquilerController {
         model.addAttribute("equipoSeleccionadoId", itemSeleccionado);
         model.addAttribute("fechaMinima", LocalDate.now());
         model.addAttribute("esAdmin", esAdmin);
+        model.addAttribute("esDiscografica", esDiscografica);
+        model.addAttribute("esArtista", esArtista);
+        model.addAttribute("esSinAlquiler", esDiscografica || esArtista);
         model.addAttribute("usuarioAutenticado", usuario != null);
 
         return "alquileres/reserva";
@@ -81,16 +91,7 @@ public class AlquilerController {
                                   @RequestParam("fechaFin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin,
                                   HttpSession session,
                                   RedirectAttributes redirectAttributes) {
-        Long targetId = idEquipo != null ? idEquipo : idProducto;
-        if (targetId == null) {
-            redirectAttributes.addFlashAttribute("errorAlquiler", "Debes seleccionar un producto o equipo para alquiler.");
-            return "redirect:/alquileres";
-        }
-
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
-        if (usuarioEnSesion == null) {
-            usuarioEnSesion = (Usuario) session.getAttribute("usuario");
-        }
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
         if (usuarioEnSesion == null) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "Inicia sesión para formalizar la reserva.");
             return "redirect:/login";
@@ -101,9 +102,20 @@ public class AlquilerController {
             return "redirect:/login";
         }
 
-        // Bloqueo estricto a nivel de backend para ADMIN: No puede formalizar reservas de alquiler
-        if (cliente.getRol() != null && ("ADMIN".equalsIgnoreCase(cliente.getRol().getNombre_rol()) || "ADMIN".equalsIgnoreCase(cliente.getRol().getNombreRol()))) {
+        // Bloqueo estricto a nivel de backend para ADMIN, DISCOGRAFICA y ARTISTA
+        String rol = obtenerRol(cliente);
+        if ("ADMIN".equalsIgnoreCase(rol)) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "Acción restringida: El perfil Administrador supervisa e inspecciona el inventario; las reservas de alquiler están destinadas a clientes.");
+            return "redirect:/alquileres";
+        }
+        if ("DISCOGRAFICA".equalsIgnoreCase(rol) || "ARTISTA".equalsIgnoreCase(rol)) {
+            redirectAttributes.addFlashAttribute("errorAlquiler", "Acción restringida: Las cuentas con rol " + rol + " no pueden alquilar ni reservar productos.");
+            return "redirect:/alquileres";
+        }
+
+        Long targetId = idEquipo != null ? idEquipo : idProducto;
+        if (targetId == null) {
+            redirectAttributes.addFlashAttribute("errorAlquiler", "Debes seleccionar un producto o equipo para alquiler.");
             return "redirect:/alquileres";
         }
 
@@ -169,15 +181,27 @@ public class AlquilerController {
 
     @GetMapping("/mis-reservas")
     public String misReservas(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
         if (usuarioEnSesion == null) {
             redirectAttributes.addFlashAttribute("mensajeError", "Inicia sesión para consultar tus alquileres.");
             return "redirect:/login";
         }
 
+        String rolSesion = obtenerRol(usuarioEnSesion);
+        if ("DISCOGRAFICA".equalsIgnoreCase(rolSesion) || "ARTISTA".equalsIgnoreCase(rolSesion)) {
+            redirectAttributes.addFlashAttribute("errorAcceso", "Acceso restringido: Las cuentas con rol " + rolSesion + " no realizan alquileres ni poseen sección de Mis Alquileres.");
+            return "redirect:" + ReporteVentasHelper.rutaReportesPorRol(rolSesion);
+        }
+
         Usuario cliente = usuarioRepository.findById(usuarioEnSesion.getId_usuario()).orElse(null);
         if (cliente == null) {
             return "redirect:/login";
+        }
+
+        String rolCliente = obtenerRol(cliente);
+        if ("DISCOGRAFICA".equalsIgnoreCase(rolCliente) || "ARTISTA".equalsIgnoreCase(rolCliente)) {
+            redirectAttributes.addFlashAttribute("errorAcceso", "Acceso restringido: Las cuentas con rol " + rolCliente + " no realizan alquileres ni poseen sección de Mis Alquileres.");
+            return "redirect:" + ReporteVentasHelper.rutaReportesPorRol(rolCliente);
         }
 
         List<AlquilerEquipo> reservas = alquilerEquipoRepository.findByCliente(cliente);
