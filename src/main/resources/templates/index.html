@@ -4,7 +4,7 @@
 <body>
     <div th:replace="~{fragments/layout :: navbar}"></div>
 
-    <main class="container my-5 flex-grow-1" style="max-width: 1200px;">
+    <main class="container my-3 my-md-5 flex-grow-1" style="max-width: 1200px;">
         <!-- Hero Section (Calm, Acoustic, Authentic) -->
         <section class="card-retro text-center p-4 p-md-5 mb-4">
             <div class="py-2 py-md-4">
@@ -17,7 +17,7 @@
                 <p class="mx-auto fs-6 text-secondary" style="max-width: 640px; line-height: 1.6;">
                     RetroTunes reúne prensados originales de 180 gramos, cassettes restaurados y equipos de sonido vintage revisados acústicamente para coleccionistas y melómanos.
                 </p>
-                <div class="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2">
+                <div class="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2 flex-wrap">
                     <a th:href="@{/catalogo}" class="btn-retro-primary" style="min-height: 44px; padding: 10px 24px;">
                         <i class="bi bi-collection"></i> Explorar catálogo
                     </a>

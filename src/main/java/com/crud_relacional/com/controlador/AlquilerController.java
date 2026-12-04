@@ -21,6 +21,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,43 +41,57 @@ public class AlquilerController {
         this.usuarioRepository = usuarioRepository;
     }
 
+    private Usuario obtenerUsuarioActual(HttpSession session) {
+        return ReporteVentasHelper.obtenerUsuarioActual(session);
+    }
+
+    private String obtenerRol(Usuario usuario) {
+        return ReporteVentasHelper.obtenerRol(usuario);
+    }
+
     /**
-     * Mapeo estricto para GET /alquileres y GET /alquileres/reserva
-     * Filtra EXCLUSIVAMENTE productos de categoría equipo ('EQUIPO_SONIDO')
+     * Mapeo para GET /alquileres y GET /alquileres/reserva
+     * Habilitado para TODO el catálogo: Equipos de Sonido, Vinilos, Cassettes y CDs
      */
     @GetMapping({"", "/reserva"})
     public String mostrarFormularioReserva(@RequestParam(value = "equipoId", required = false) Long equipoId,
+                                           @RequestParam(value = "productoId", required = false) Long productoId,
                                            HttpSession session,
                                            Model model) {
-        Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
-        if (usuario == null) {
-            usuario = (Usuario) session.getAttribute("usuario");
-        }
+        Usuario usuario = obtenerUsuarioActual(session);
+        String rol = obtenerRol(usuario);
 
-        boolean esAdmin = usuario != null && usuario.getRol() != null && 
-                ("ADMIN".equalsIgnoreCase(usuario.getRol().getNombre_rol()) || "ADMIN".equalsIgnoreCase(usuario.getRol().getNombreRol()));
+        boolean esAdmin = "ADMIN".equalsIgnoreCase(rol);
+        boolean esDiscografica = "DISCOGRAFICA".equalsIgnoreCase(rol);
+        boolean esArtista = "ARTISTA".equalsIgnoreCase(rol);
 
-        // SEPARACIÓN ESTRICTA: Solo equipos de sonido, prohibido vinilos, cassettes o CDs
-        List<ProductoMusica> equipos = productoMusicaRepository.findSoloEquipos();
-        model.addAttribute("equipos", equipos);
-        model.addAttribute("equipoSeleccionadoId", equipoId);
+        Long itemSeleccionado = equipoId != null ? equipoId : productoId;
+
+        // Alquiler universal extendido: Equipos de Sonido, Vinilos, Cassettes y CDs
+        List<ProductoMusica> todosProductos = productoMusicaRepository.findAll();
+        todosProductos.sort(Comparator.comparing(ProductoMusica::getId_producto));
+
+        model.addAttribute("equipos", todosProductos);
+        model.addAttribute("productos", todosProductos);
+        model.addAttribute("equipoSeleccionadoId", itemSeleccionado);
         model.addAttribute("fechaMinima", LocalDate.now());
         model.addAttribute("esAdmin", esAdmin);
+        model.addAttribute("esDiscografica", esDiscografica);
+        model.addAttribute("esArtista", esArtista);
+        model.addAttribute("esSinAlquiler", esDiscografica || esArtista);
         model.addAttribute("usuarioAutenticado", usuario != null);
 
         return "alquileres/reserva";
     }
 
     @PostMapping("/reserva")
-    public String procesarReserva(@RequestParam("idEquipo") Long idEquipo,
+    public String procesarReserva(@RequestParam(value = "idEquipo", required = false) Long idEquipo,
+                                  @RequestParam(value = "idProducto", required = false) Long idProducto,
                                   @RequestParam("fechaInicio") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaInicio,
                                   @RequestParam("fechaFin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin,
                                   HttpSession session,
                                   RedirectAttributes redirectAttributes) {
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
-        if (usuarioEnSesion == null) {
-            usuarioEnSesion = (Usuario) session.getAttribute("usuario");
-        }
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
         if (usuarioEnSesion == null) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "Inicia sesión para formalizar la reserva.");
             return "redirect:/login";
@@ -87,40 +102,60 @@ public class AlquilerController {
             return "redirect:/login";
         }
 
-        // Bloqueo estricto a nivel de backend para ADMIN: No puede formalizar reservas de alquiler
-        if (cliente.getRol() != null && ("ADMIN".equalsIgnoreCase(cliente.getRol().getNombre_rol()) || "ADMIN".equalsIgnoreCase(cliente.getRol().getNombreRol()))) {
+        // Bloqueo estricto a nivel de backend para ADMIN, DISCOGRAFICA y ARTISTA
+        String rol = obtenerRol(cliente);
+        if ("ADMIN".equalsIgnoreCase(rol)) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "Acción restringida: El perfil Administrador supervisa e inspecciona el inventario; las reservas de alquiler están destinadas a clientes.");
             return "redirect:/alquileres";
         }
-
-        Optional<ProductoMusica> optEquipo = productoMusicaRepository.findById(idEquipo);
-        if (optEquipo.isEmpty() || !"EQUIPO_SONIDO".equalsIgnoreCase(optEquipo.get().getFormato())) {
-            redirectAttributes.addFlashAttribute("errorAlquiler", "El artículo seleccionado no corresponde a un equipo de sonido para alquiler.");
+        if ("DISCOGRAFICA".equalsIgnoreCase(rol) || "ARTISTA".equalsIgnoreCase(rol)) {
+            redirectAttributes.addFlashAttribute("errorAlquiler", "Acción restringida: Las cuentas con rol " + rol + " no pueden alquilar ni reservar productos.");
             return "redirect:/alquileres";
         }
 
-        ProductoMusica equipo = optEquipo.get();
+        Long targetId = idEquipo != null ? idEquipo : idProducto;
+        if (targetId == null) {
+            redirectAttributes.addFlashAttribute("errorAlquiler", "Debes seleccionar un producto o equipo para alquiler.");
+            return "redirect:/alquileres";
+        }
+
+        Optional<ProductoMusica> optEquipo = productoMusicaRepository.findById(targetId);
+        if (optEquipo.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorAlquiler", "El artículo seleccionado no existe en el catálogo.");
+            return "redirect:/alquileres";
+        }
+
+        ProductoMusica producto = optEquipo.get();
+
+        if (producto.getStock() == null || producto.getStock() <= 0) {
+            redirectAttributes.addFlashAttribute("errorAlquiler", "El producto '" + producto.getTitulo() + "' no tiene unidades disponibles en stock para alquiler.");
+            return "redirect:/alquileres";
+        }
 
         if (fechaInicio == null || fechaFin == null) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "Debes especificar las fechas de inicio y fin.");
-            return "redirect:/alquileres/reserva?equipoId=" + idEquipo;
+            return "redirect:/alquileres/reserva?equipoId=" + targetId;
         }
 
         if (fechaInicio.isBefore(LocalDate.now())) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "La fecha de inicio no puede ser anterior a hoy.");
-            return "redirect:/alquileres/reserva?equipoId=" + idEquipo;
+            return "redirect:/alquileres/reserva?equipoId=" + targetId;
         }
 
         if (fechaFin.isBefore(fechaInicio)) {
             redirectAttributes.addFlashAttribute("errorAlquiler", "La fecha de fin debe ser igual o posterior a la fecha de inicio.");
-            return "redirect:/alquileres/reserva?equipoId=" + idEquipo;
+            return "redirect:/alquileres/reserva?equipoId=" + targetId;
         }
 
         long dias = ChronoUnit.DAYS.between(fechaInicio, fechaFin) + 1;
-        BigDecimal montoAlquiler = equipo.getPrecio_alquiler_dia().multiply(BigDecimal.valueOf(dias));
+        BigDecimal precioDia = (producto.getPrecio_alquiler_dia() != null && producto.getPrecio_alquiler_dia().compareTo(BigDecimal.ZERO) > 0)
+                ? producto.getPrecio_alquiler_dia()
+                : (producto.getPrecio_venta() != null ? producto.getPrecio_venta().multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP) : new BigDecimal("2.00"));
 
-        // Depósito de garantía: 30% del valor comercial (precio_venta)
-        BigDecimal depositoGarantia = equipo.getPrecio_venta()
+        BigDecimal montoAlquiler = precioDia.multiply(BigDecimal.valueOf(dias));
+
+        // Depósito de garantía: 30% dinámico del valor comercial (precio_venta)
+        BigDecimal depositoGarantia = producto.getPrecio_venta()
                 .multiply(new BigDecimal("0.30"))
                 .setScale(2, RoundingMode.HALF_UP);
 
@@ -135,26 +170,38 @@ public class AlquilerController {
                 montoAlquiler,
                 "RESERVADO",
                 cliente,
-                equipo
+                producto
         );
 
         alquilerEquipoRepository.save(alquiler);
         redirectAttributes.addFlashAttribute("mensajeExito",
-                "Reserva confirmada (" + codigoAlquiler + "). Depósito de garantía: $" + depositoGarantia);
+                "Reserva confirmada (" + codigoAlquiler + ") para '" + producto.getTitulo() + "' (" + producto.getFormato() + "). Depósito de garantía en custodia (30%): $" + depositoGarantia);
         return "redirect:/alquileres/mis-reservas";
     }
 
     @GetMapping("/mis-reservas")
     public String misReservas(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
-        Usuario usuarioEnSesion = (Usuario) session.getAttribute("usuarioLogueado");
+        Usuario usuarioEnSesion = obtenerUsuarioActual(session);
         if (usuarioEnSesion == null) {
             redirectAttributes.addFlashAttribute("mensajeError", "Inicia sesión para consultar tus alquileres.");
             return "redirect:/login";
         }
 
+        String rolSesion = obtenerRol(usuarioEnSesion);
+        if ("DISCOGRAFICA".equalsIgnoreCase(rolSesion) || "ARTISTA".equalsIgnoreCase(rolSesion)) {
+            redirectAttributes.addFlashAttribute("errorAcceso", "Acceso restringido: Las cuentas con rol " + rolSesion + " no realizan alquileres ni poseen sección de Mis Alquileres.");
+            return "redirect:" + ReporteVentasHelper.rutaReportesPorRol(rolSesion);
+        }
+
         Usuario cliente = usuarioRepository.findById(usuarioEnSesion.getId_usuario()).orElse(null);
         if (cliente == null) {
             return "redirect:/login";
+        }
+
+        String rolCliente = obtenerRol(cliente);
+        if ("DISCOGRAFICA".equalsIgnoreCase(rolCliente) || "ARTISTA".equalsIgnoreCase(rolCliente)) {
+            redirectAttributes.addFlashAttribute("errorAcceso", "Acceso restringido: Las cuentas con rol " + rolCliente + " no realizan alquileres ni poseen sección de Mis Alquileres.");
+            return "redirect:" + ReporteVentasHelper.rutaReportesPorRol(rolCliente);
         }
 
         List<AlquilerEquipo> reservas = alquilerEquipoRepository.findByCliente(cliente);

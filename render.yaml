@@ -3,14 +3,18 @@ services:
     name: retrotunes
     runtime: docker
     plan: free
+    # Para nuevos despliegues junto al pooler de Supabase (aws-0-us-east-1), preferir ohio o virginia
     region: oregon
     branch: main
+    autoDeployTrigger: commit
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    healthCheckPath: /catalogo
+    healthCheckPath: /health
     envVars:
       - key: PORT
         value: 8080
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
       - key: SPRING_DATASOURCE_URL
         value: jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres
       - key: SPRING_DATASOURCE_USERNAME

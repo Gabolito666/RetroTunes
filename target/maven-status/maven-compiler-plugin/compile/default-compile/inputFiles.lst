@@ -3,12 +3,15 @@ C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\ArtistaController.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\AuthController.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\CatalogoController.java
+C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\DiscograficaController.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\DocumentoWordHelper.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\FacturaPdfHelper.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\OperacionesController.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\ReporteExcelHelper.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\ReportePdfHelper.java
+C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\ReporteVentasHelper.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\SpotifyClientHelper.java
+C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\SpotifyMetadataSyncHelper.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\controlador\VentaController.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\entidades\AlquilerEquipo.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\entidades\ArtistaEmpresa.java
@@ -21,6 +24,7 @@ C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\entidades\Us
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\entidades\Venta.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\repositorio\AlquilerEquipoRepository.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\repositorio\ArtistaEmpresaRepository.java
+C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\repositorio\DetalleVentaRepository.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\repositorio\ProductoMusicaRepository.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\repositorio\ReservaEspacioRepository.java
 C:\Spring_Projects\RetroTunes\src\main\java\com\crud_relacional\com\repositorio\RolRepository.java

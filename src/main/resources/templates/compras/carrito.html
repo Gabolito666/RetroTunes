@@ -5,7 +5,7 @@
     <div th:replace="~{fragments/layout :: navbar}"></div>
 
     <main class="container py-4" style="max-width: 960px;">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-4">
             <div>
                 <h1 class="h3 text-light fw-medium mb-1">Carrito de Compras</h1>
                 <p class="text-secondary small mb-0">Revisa tus piezas de colección antes de completar la orden.</p>
@@ -56,14 +56,14 @@
                                         <div class="d-inline-flex align-items-center gap-1">
                                             <form th:action="@{/compras/carrito/decrementar}" method="post" class="d-inline m-0">
                                                 <input type="hidden" name="idProducto" th:value="${item.idProducto}">
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Disminuir unidad" style="padding: 1px 7px; font-weight: bold; line-height: 1.2;">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary cart-qty-btn" title="Disminuir unidad">
                                                     <i class="bi bi-dash"></i>
                                                 </button>
                                             </form>
                                             <span class="meta-mono px-2 fw-medium text-light" th:text="${item.cantidad}" style="min-width: 28px; text-align: center;">1</span>
                                             <form th:action="@{/compras/carrito/incrementar}" method="post" class="d-inline m-0">
                                                 <input type="hidden" name="idProducto" th:value="${item.idProducto}">
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Aumentar unidad" style="padding: 1px 7px; font-weight: bold; line-height: 1.2;">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary cart-qty-btn" title="Aumentar unidad">
                                                     <i class="bi bi-plus"></i>
                                                 </button>
                                             </form>
@@ -74,7 +74,7 @@
                                     <td class="text-end">
                                         <form th:action="@{/compras/carrito/eliminar}" method="post" class="d-inline">
                                             <input type="hidden" name="idProducto" th:value="${item.idProducto}">
-                                            <button type="submit" class="btn btn-sm text-danger border-0 p-0" title="Eliminar ítem">
+                                            <button type="submit" class="btn btn-sm text-danger border-0 cart-delete-btn" title="Eliminar ítem">
                                                 <i class="bi bi-trash3"></i>
                                             </button>
                                         </form>

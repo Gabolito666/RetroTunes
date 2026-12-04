@@ -49,6 +49,9 @@ CREATE TABLE IF NOT EXISTS public.productos_musica (
 ALTER TABLE public.productos_musica ADD COLUMN IF NOT EXISTS imagen_url VARCHAR(500);
 ALTER TABLE public.productos_musica ADD COLUMN IF NOT EXISTS animated_artwork_url VARCHAR(500);
 ALTER TABLE public.productos_musica ADD COLUMN IF NOT EXISTS fecha_lanzamiento VARCHAR(50);
+ALTER TABLE public.productos_musica ADD COLUMN IF NOT EXISTS estado VARCHAR(50) DEFAULT 'ACTIVO';
+ALTER TABLE public.productos_musica ADD COLUMN IF NOT EXISTS id_artista BIGINT REFERENCES public.artistas_empresas(id_entidad);
+ALTER TABLE public.productos_musica ADD COLUMN IF NOT EXISTS id_discografica BIGINT REFERENCES public.artistas_empresas(id_entidad);
 
 -- ==============================================================================
 -- ÍNDICES B-TREE Y PARCIALES DE ALTO RENDIMIENTO
@@ -58,6 +61,8 @@ CREATE INDEX IF NOT EXISTS idx_usuarios_id_rol ON public.usuarios(id_rol);
 CREATE INDEX IF NOT EXISTS idx_productos_formato ON public.productos_musica(formato);
 CREATE INDEX IF NOT EXISTS idx_productos_precio_venta ON public.productos_musica(precio_venta);
 CREATE INDEX IF NOT EXISTS idx_productos_stock_disponible ON public.productos_musica(id_producto) WHERE stock > 0;
+CREATE INDEX IF NOT EXISTS idx_productos_id_artista ON public.productos_musica(id_artista);
+CREATE INDEX IF NOT EXISTS idx_productos_id_discografica ON public.productos_musica(id_discografica);
 CREATE INDEX IF NOT EXISTS idx_artistas_empresas_tipo ON public.artistas_empresas(tipo_entidad);
 
 -- ==============================================================================

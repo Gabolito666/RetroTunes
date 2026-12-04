@@ -6,6 +6,7 @@ import com.crud_relacional.com.repositorio.RolRepository;
 import com.crud_relacional.com.repositorio.UsuarioRepository;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,7 +15,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.Map;
 import java.util.Optional;
 
 @Controller
@@ -29,6 +32,12 @@ public class AuthController {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.passwordEncoder = passwordEncoder;
+    }
+
+    @GetMapping("/health")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> healthCheck() {
+        return ResponseEntity.ok(Map.of("status", "UP"));
     }
 
     @GetMapping("/")
@@ -93,9 +102,14 @@ public class AuthController {
             // Redirección según rol
             String rol = usuario.getRol() != null ? usuario.getRol().getNombre_rol() : "CLIENTE";
             if ("ADMIN".equalsIgnoreCase(rol)) {
+                session.removeAttribute("carritoCompras");
                 return "redirect:/catalogo?admin=true";
-            } else if ("DISCOGRAFICA".equalsIgnoreCase(rol) || "ARTISTA".equalsIgnoreCase(rol)) {
-                return "redirect:/catalogo?creator=true";
+            } else if ("DISCOGRAFICA".equalsIgnoreCase(rol)) {
+                session.removeAttribute("carritoCompras");
+                return "redirect:/discografica/reportes";
+            } else if ("ARTISTA".equalsIgnoreCase(rol)) {
+                session.removeAttribute("carritoCompras");
+                return "redirect:/artista/reportes";
             } else {
                 return "redirect:/catalogo";
             }

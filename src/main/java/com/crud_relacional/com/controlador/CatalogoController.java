@@ -1,10 +1,15 @@
 package com.crud_relacional.com.controlador;
 
+import com.crud_relacional.com.entidades.ArtistaEmpresa;
 import com.crud_relacional.com.entidades.ProductoMusica;
 import com.crud_relacional.com.entidades.Usuario;
+import com.crud_relacional.com.repositorio.ArtistaEmpresaRepository;
 import com.crud_relacional.com.repositorio.ProductoMusicaRepository;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,10 +18,12 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,48 +32,78 @@ import java.util.UUID;
 @RequestMapping("/catalogo")
 public class CatalogoController {
 
+    private static final int TAMANO_PAGINA_DEFAULT = 12;
+    private static final int TAMANO_PAGINA_MAX = 48;
+
     private final ProductoMusicaRepository productoMusicaRepository;
+    private final ArtistaEmpresaRepository artistaEmpresaRepository;
     private final SpotifyClientHelper spotifyClientHelper;
+    private final SpotifyMetadataSyncHelper spotifyMetadataSyncHelper;
 
     public CatalogoController(ProductoMusicaRepository productoMusicaRepository,
-                              SpotifyClientHelper spotifyClientHelper) {
+                              ArtistaEmpresaRepository artistaEmpresaRepository,
+                              SpotifyClientHelper spotifyClientHelper,
+                              SpotifyMetadataSyncHelper spotifyMetadataSyncHelper) {
         this.productoMusicaRepository = productoMusicaRepository;
+        this.artistaEmpresaRepository = artistaEmpresaRepository;
         this.spotifyClientHelper = spotifyClientHelper;
+        this.spotifyMetadataSyncHelper = spotifyMetadataSyncHelper;
     }
 
     @GetMapping
     public String listar(@RequestParam(value = "formato", required = false, defaultValue = "TODOS") String formato,
+                         @RequestParam(value = "artista", required = false) String artista,
+                         @RequestParam(value = "precioMin", required = false) BigDecimal precioMin,
+                         @RequestParam(value = "precioMax", required = false) BigDecimal precioMax,
+                         @RequestParam(value = "page", required = false, defaultValue = "0") int page,
+                         @RequestParam(value = "size", required = false, defaultValue = "12") int size,
                          @RequestParam(value = "creado", required = false) String creado,
                          @RequestParam(value = "eliminado", required = false) String eliminado,
                          @RequestParam(value = "compraExitosa", required = false) String compraExitosa,
                          @RequestParam(value = "factura", required = false) String factura,
                          Model model) {
-        List<ProductoMusica> productos;
         String fmt = formato != null ? formato.trim().toUpperCase() : "TODOS";
+        if (fmt.isBlank()) {
+            fmt = "TODOS";
+        }
+        String filtroArtista = (artista != null && !artista.isBlank()) ? artista.trim() : null;
+        boolean tieneFiltroDinamico = filtroArtista != null || precioMin != null || precioMax != null;
 
-        switch (fmt) {
-            case "VINILO":
-                productos = productoMusicaRepository.findByFormato("VINILO");
-                break;
-            case "CASSETTE":
-                productos = productoMusicaRepository.findByFormato("CASSETTE");
-                break;
-            case "CD":
-                productos = productoMusicaRepository.findByFormato("CD");
-                break;
-            case "EQUIPO_SONIDO":
-                productos = productoMusicaRepository.findSoloEquipos();
-                break;
-            default:
-                // SEPARACIÓN ESTRICTA: Exclusivamente formatos físicos de música (VINILO, CASSETTE, CD).
-                // Queda estrictamente prohibido mostrar equipos de sonido en el menú del catálogo.
-                productos = productoMusicaRepository.findSoloMusica();
-                fmt = "TODOS";
-                break;
+        int pageSeguro = Math.max(0, page);
+        int sizeSeguro = (size < 1 || size > TAMANO_PAGINA_MAX) ? TAMANO_PAGINA_DEFAULT : size;
+
+        Page<ProductoMusica> pagina = consultarPaginaCatalogo(
+                fmt, filtroArtista, precioMin, precioMax, tieneFiltroDinamico, PageRequest.of(pageSeguro, sizeSeguro)
+        );
+        if (pagina.getTotalPages() > 0 && pageSeguro >= pagina.getTotalPages()) {
+            pageSeguro = pagina.getTotalPages() - 1;
+            pagina = consultarPaginaCatalogo(
+                    fmt, filtroArtista, precioMin, precioMax, tieneFiltroDinamico, PageRequest.of(pageSeguro, sizeSeguro)
+            );
         }
 
-        model.addAttribute("productos", productos);
-        model.addAttribute("formatoActual", fmt);
+        String formatoNormalizado = (!tieneFiltroDinamico && !List.of("VINILO", "CASSETTE", "CD", "EQUIPO_SONIDO").contains(fmt))
+                ? "TODOS"
+                : fmt;
+
+        int totalPaginas = pagina.getTotalPages();
+        long totalProductos = pagina.getTotalElements();
+        long itemInicio = totalProductos == 0 ? 0 : ((long) pageSeguro * sizeSeguro) + 1;
+        long itemFin = totalProductos == 0 ? 0 : itemInicio + pagina.getNumberOfElements() - 1;
+
+        model.addAttribute("productos", pagina.getContent());
+        model.addAttribute("pagina", pagina);
+        model.addAttribute("paginaActual", pageSeguro);
+        model.addAttribute("totalPaginas", totalPaginas);
+        model.addAttribute("totalProductos", totalProductos);
+        model.addAttribute("tamanoPagina", sizeSeguro);
+        model.addAttribute("itemInicio", itemInicio);
+        model.addAttribute("itemFin", itemFin);
+        model.addAttribute("paginasVisibles", calcularVentanaPaginas(pageSeguro, totalPaginas));
+        model.addAttribute("formatoActual", formatoNormalizado);
+        model.addAttribute("artistaFiltro", filtroArtista);
+        model.addAttribute("precioMinFiltro", precioMin);
+        model.addAttribute("precioMaxFiltro", precioMax);
         if (creado != null) {
             model.addAttribute("mensajeExito", "Producto musical publicado exitosamente en el catálogo.");
         }
@@ -80,32 +117,73 @@ public class CatalogoController {
         return "catalogo/listar";
     }
 
+    private Page<ProductoMusica> consultarPaginaCatalogo(String fmt,
+                                                         String filtroArtista,
+                                                         BigDecimal precioMin,
+                                                         BigDecimal precioMax,
+                                                         boolean tieneFiltroDinamico,
+                                                         Pageable pageable) {
+        if (tieneFiltroDinamico) {
+            return productoMusicaRepository.buscarDinamico(fmt, filtroArtista, precioMin, precioMax, pageable);
+        }
+        return switch (fmt) {
+            case "VINILO", "CASSETTE", "CD" -> productoMusicaRepository.findByFormato(fmt, pageable);
+            case "EQUIPO_SONIDO" -> productoMusicaRepository.findSoloEquipos(pageable);
+            // SEPARACIÓN ESTRICTA: Exclusivamente formatos físicos de música (VINILO, CASSETTE, CD).
+            default -> productoMusicaRepository.findSoloMusica(pageable);
+        };
+    }
+
+    private List<Integer> calcularVentanaPaginas(int paginaActual, int totalPaginas) {
+        List<Integer> paginas = new ArrayList<>();
+        if (totalPaginas <= 0) {
+            return paginas;
+        }
+        int inicio = Math.max(0, paginaActual - 2);
+        int fin = Math.min(totalPaginas - 1, inicio + 4);
+        if (fin - inicio < 4) {
+            inicio = Math.max(0, fin - 4);
+        }
+        for (int i = inicio; i <= fin; i++) {
+            paginas.add(i);
+        }
+        return paginas;
+    }
+
     @GetMapping("/vinilos")
-    public String listarVinilos(@RequestParam(value = "creado", required = false) String creado,
+    public String listarVinilos(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
+                                @RequestParam(value = "size", required = false, defaultValue = "12") int size,
+                                @RequestParam(value = "creado", required = false) String creado,
                                 @RequestParam(value = "eliminado", required = false) String eliminado,
                                 Model model) {
-        return listar("VINILO", creado, eliminado, null, null, model);
+        return listar("VINILO", null, null, null, page, size, creado, eliminado, null, null, model);
     }
 
     @GetMapping("/cassettes")
-    public String listarCassettes(@RequestParam(value = "creado", required = false) String creado,
+    public String listarCassettes(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
+                                  @RequestParam(value = "size", required = false, defaultValue = "12") int size,
+                                  @RequestParam(value = "creado", required = false) String creado,
                                   @RequestParam(value = "eliminado", required = false) String eliminado,
                                   Model model) {
-        return listar("CASSETTE", creado, eliminado, null, null, model);
+        return listar("CASSETTE", null, null, null, page, size, creado, eliminado, null, null, model);
     }
 
     @GetMapping("/cds")
-    public String listarCds(@RequestParam(value = "creado", required = false) String creado,
+    public String listarCds(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
+                            @RequestParam(value = "size", required = false, defaultValue = "12") int size,
+                            @RequestParam(value = "creado", required = false) String creado,
                             @RequestParam(value = "eliminado", required = false) String eliminado,
                             Model model) {
-        return listar("CD", creado, eliminado, null, null, model);
+        return listar("CD", null, null, null, page, size, creado, eliminado, null, null, model);
     }
 
     @GetMapping("/equipos")
-    public String listarEquipos(@RequestParam(value = "creado", required = false) String creado,
+    public String listarEquipos(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
+                                @RequestParam(value = "size", required = false, defaultValue = "12") int size,
+                                @RequestParam(value = "creado", required = false) String creado,
                                 @RequestParam(value = "eliminado", required = false) String eliminado,
                                 Model model) {
-        return listar("EQUIPO_SONIDO", creado, eliminado, null, null, model);
+        return listar("EQUIPO_SONIDO", null, null, null, page, size, creado, eliminado, null, null, model);
     }
 
     @GetMapping({"/detalle/{id}", "/{id}"})
@@ -125,33 +203,32 @@ public class CatalogoController {
                 : producto.getFormato();
 
         String cleanId = SpotifyClientHelper.sanitizarAlbumId(producto.getSpotify_album_id());
+        boolean sincronizar = false;
         if (cleanId != null && !cleanId.equals(producto.getSpotify_album_id())) {
             producto.setSpotify_album_id(cleanId);
-            try {
-                productoMusicaRepository.save(producto);
-            } catch (Exception ignored) {
-            }
+            sincronizar = true;
         }
 
-        SpotifyClientHelper.AlbumDto album = spotifyClientHelper.obtenerAlbum(
-                cleanId,
-                producto.getTitulo(),
-                producto.getFormato(),
-                producto.getImagen_url()
-        );
+        // Eliminación estricta de imágenes de stock (Unsplash)
+        if (producto.getImagen_url() != null && producto.getImagen_url().contains("unsplash")) {
+            producto.setImagen_url(null);
+            sincronizar = true;
+        }
+
+        // Servir inmediatamente desde caché en memoria o datos locales/BD sin bloquear el hilo HTTP (A5)
+        SpotifyClientHelper.AlbumDto album = spotifyClientHelper.obtenerAlbumDesdeCache(cleanId)
+                .orElseGet(() -> spotifyClientHelper.construirAlbumDesdeDatosLocales(
+                        cleanId,
+                        producto.getTitulo(),
+                        producto.getFormato(),
+                        producto.getImagen_url(),
+                        producto.getFecha_lanzamiento()
+                ));
 
         String spotifyArtistName = album.artista();
         String spotifyCoverUrl = album.imagenUrl();
         String spotifyFecha = album.fechaLanzamiento();
 
-        // Eliminación estricta de imágenes de stock (Unsplash)
-        if (producto.getImagen_url() != null && producto.getImagen_url().contains("unsplash")) {
-            producto.setImagen_url(null);
-        }
-
-        boolean sincronizar = false;
-
-        // Si se extrajo una carátula oficial válida de Spotify y la entidad no la tiene o está desactualizada, persistirla
         if (spotifyCoverUrl != null && !spotifyCoverUrl.isBlank() && !spotifyCoverUrl.contains("unsplash")) {
             if (producto.getImagen_url() == null || !producto.getImagen_url().equals(spotifyCoverUrl)) {
                 producto.setImagen_url(spotifyCoverUrl);
@@ -159,9 +236,13 @@ public class CatalogoController {
             }
         }
 
-        // Si se extrajo una fecha de lanzamiento oficial de Spotify y la entidad no la tiene, persistirla
         if (spotifyFecha != null && !spotifyFecha.isBlank()) {
-            if (producto.getFecha_lanzamiento() == null || producto.getFecha_lanzamiento().isBlank()) {
+            boolean esPink = SpotifyClientHelper.esPinkFloyd(producto.getTitulo());
+            boolean fechaErronea = producto.getFecha_lanzamiento() == null
+                    || producto.getFecha_lanzamiento().isBlank()
+                    || ("1973-03-01".equals(producto.getFecha_lanzamiento()) && !esPink);
+
+            if (fechaErronea || (!spotifyFecha.equals(producto.getFecha_lanzamiento()) && (!"1973-03-01".equals(spotifyFecha) || esPink))) {
                 producto.setFecha_lanzamiento(spotifyFecha);
                 sincronizar = true;
             }
@@ -172,6 +253,12 @@ public class CatalogoController {
                 productoMusicaRepository.save(producto);
             } catch (Exception ignored) {
             }
+        }
+
+        // Solo si aún faltan datos críticos tras leer BD/caché/mapas locales, sincronizar en segundo plano (@Async)
+        if (SpotifyClientHelper.necesitaRefrescoRemoto(
+                cleanId, producto.getTitulo(), producto.getImagen_url(), producto.getFecha_lanzamiento())) {
+            spotifyMetadataSyncHelper.sincronizarProductoAsync(producto.getId_producto());
         }
 
         model.addAttribute("producto", producto);
@@ -375,6 +462,23 @@ public class CatalogoController {
         try {
             producto.setSku(producto.getSku().trim().toUpperCase());
             producto.setFormato(producto.getFormato().toUpperCase());
+            if ("DISCOGRAFICA".equalsIgnoreCase(nombreRol)) {
+                final Usuario usuarioFinal = usuario;
+                ArtistaEmpresa disc = artistaEmpresaRepository.findByUsuario(usuarioFinal).orElseGet(() -> {
+                    String nombre = (usuarioFinal.getRazon_social() != null && !usuarioFinal.getRazon_social().isBlank())
+                            ? usuarioFinal.getRazon_social().trim() : usuarioFinal.getNombre_completo();
+                    return artistaEmpresaRepository.save(new ArtistaEmpresa(nombre, "DISCOGRAFICA", null, null, usuarioFinal));
+                });
+                producto.setDiscografica(disc);
+
+                String artistaTitulo = SpotifyClientHelper.extraerArtistaDeTitulo(producto.getTitulo());
+                if (artistaTitulo != null && !artistaTitulo.isBlank() && !"Artista Independiente".equalsIgnoreCase(artistaTitulo)) {
+                    ArtistaEmpresa artistaEnt = artistaEmpresaRepository.findArtistaByNombreExacto(artistaTitulo)
+                            .orElseGet(() -> artistaEmpresaRepository.save(
+                                    new ArtistaEmpresa(artistaTitulo, "ARTISTA", "Artista del catálogo RetroTunes (" + artistaTitulo + ").", null, null)));
+                    producto.setArtista(artistaEnt);
+                }
+            }
             productoMusicaRepository.save(producto);
         } catch (Exception e) {
             model.addAttribute("mensajeError", "Error al guardar el producto: " + e.getMessage());

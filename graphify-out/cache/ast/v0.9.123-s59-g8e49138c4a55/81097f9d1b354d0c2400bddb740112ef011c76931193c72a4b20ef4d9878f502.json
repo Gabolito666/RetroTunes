@@ -1,0 +1,1 @@
+{"nodes": [{"id": "pkg_existing_app", "label": "existing-app", "file_type": "code", "type": "package", "ecosystem": "python", "source_file": ".agent/skills/render-workflows/fixtures/existing-python/pyproject.toml", "source_location": "L1", "version": "0.1.0"}], "edges": []}

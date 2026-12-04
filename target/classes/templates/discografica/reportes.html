@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Panel de Reportes — Discográfica')}"></head>
+<body>
+    <div th:replace="~{fragments/layout :: navbar}"></div>
+
+    <main class="container py-4" style="max-width: 1180px;">
+        <!-- Alertas de acceso restringido (cuando se redirige desde carrito / compras / alquileres) -->
+        <div th:if="${errorAcceso}" class="alert alert-warning d-flex align-items-center justify-content-between gap-2 mb-4" role="alert"
+             style="background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); color: var(--semantic-warning);">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-shield-lock-fill"></i>
+                <span th:text="${errorAcceso}">Acceso restringido.</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white small" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+
+        <div th:if="${sinDiscografica}" class="card-retro p-5 text-center">
+            <i class="bi bi-building-exclamation fs-1 text-warning mb-3 d-block"></i>
+            <h1 class="h5 text-light mb-2">Sin perfil de discográfica asociado</h1>
+            <p class="text-secondary small mb-3">No se encontraron entidades de tipo DISCOGRAFICA registradas en la base de datos.</p>
+            <a th:href="@{/catalogo}" class="btn-retro-secondary">Volver al catálogo</a>
+        </div>
+
+        <th:block th:unless="${sinDiscografica}">
+            <!-- Encabezado del Módulo -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 gap-3" style="border-bottom: 1px solid var(--border-hairline);">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <span class="badge bg-success text-dark fw-medium">
+                            <i class="bi bi-vinyl-fill me-1"></i> PORTAL DISCOGRÁFICA
+                        </span>
+                        <span class="meta-mono text-secondary small" th:if="${usuario != null and usuario.nit != null and !#strings.isEmpty(usuario.nit)}" th:text="'NIT: ' + ${usuario.nit}">NIT</span>
+                    </div>
+                    <h1 class="h4 text-light fw-medium mb-1">
+                        Reportes del Sello: <span class="text-info" th:text="${discografica.nombre_comercial}">Discográfica</span>
+                    </h1>
+                    <p class="text-secondary small mb-0">
+                        Consulta tus artistas vinculados, el inventario disponible por formato físico y el rendimiento comercial por formato y álbum.
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <form th:if="${esAdmin and todasDiscograficas != null}" th:action="@{/discografica/reportes}" method="get" class="d-flex gap-2 align-items-center">
+                        <select name="discograficaId" class="form-select form-select-sm bg-dark border-secondary text-light" onchange="this.form.submit()" title="Previsualizar sello">
+                            <option th:each="d : ${todasDiscograficas}"
+                                    th:value="${d.id_entidad}"
+                                    th:text="${d.nombre_comercial}"
+                                    th:selected="${d.id_entidad == discografica.id_entidad}">Sello</option>
+                        </select>
+                    </form>
+                    <a th:href="@{/catalogo}" class="btn-retro-secondary" style="font-size: 0.8125rem;">
+                        <i class="bi bi-collection me-1"></i> Catálogo
+                    </a>
+                    <a th:href="@{/artista/liquidacion}" class="btn-retro-primary" style="font-size: 0.8125rem;">
+                        <i class="bi bi-cash-coin me-1"></i> Regalías
+                    </a>
+                </div>
+            </div>
+
+            <!-- KPIs Principales -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card-retro p-3 h-100">
+                        <span class="text-secondary small d-block mb-1">Artistas Vinculados</span>
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <span class="fs-3 text-light fw-bold" th:text="${totalArtistas}">0</span>
+                            <span class="meta-mono text-info small"><i class="bi bi-people"></i> artistas</span>
+                        </div>
+                        <small class="meta-mono text-muted" style="font-size: 0.72rem;" th:text="${totalReferencias} + ' referencias en catálogo'">0 referencias</small>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card-retro p-3 h-100">
+                        <span class="text-secondary small d-block mb-1">Stock Total del Sello</span>
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <span class="fs-3 text-info fw-bold" th:text="${stockTotalGlobal}">0</span>
+                            <span class="meta-mono text-info small"><i class="bi bi-box-seam"></i> uds</span>
+                        </div>
+                        <small class="meta-mono text-muted" style="font-size: 0.72rem;"
+                               th:text="'V: ' + ${stockGlobalPorFormato['VINILO']} + ' • C: ' + ${stockGlobalPorFormato['CASSETTE']} + ' • CD: ' + ${stockGlobalPorFormato['CD']}">
+                            V: 0 • C: 0 • CD: 0
+                        </small>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card-retro p-3 h-100">
+                        <span class="text-secondary small d-block mb-1">Unidades Vendidas (Filtro)</span>
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <span class="fs-3 text-warning fw-bold" th:text="${unidadesVendidasFiltradas}">0</span>
+                            <span class="meta-mono text-warning small"><i class="bi bi-disc"></i> vendidas</span>
+                        </div>
+                        <small class="meta-mono text-muted" style="font-size: 0.72rem;"
+                               th:text="'Formato: ' + ${formatoFiltro}">Formato: TODOS</small>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card-retro p-3 h-100">
+                        <span class="text-secondary small d-block mb-1">Ingresos Brutos (Filtro)</span>
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <span class="fs-3 text-success fw-bold price-display" th:text="'$' + ${#numbers.formatDecimal(ingresosFiltrados, 1, 2)}">$0.00</span>
+                            <span class="meta-mono text-success small"><i class="bi bi-graph-up-arrow"></i> ventas</span>
+                        </div>
+                        <small class="meta-mono text-muted" style="font-size: 0.72rem;"
+                               th:text="'Valor inventario: $' + ${#numbers.formatDecimal(valorizacionFiltrada, 1, 2)}">Valor: $0.00</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navegación rápida y Barra de Filtros por Formato y Artista -->
+            <div class="card-retro p-3 p-md-4 mb-4">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3 pb-3" style="border-bottom: 1px solid var(--border-hairline);">
+                    <!-- Tabs de filtro rápido por formato -->
+                    <div class="filter-tabs-bar mb-0">
+                        <a th:href="@{/discografica/reportes(formato='TODOS', artistaId=${artistaIdFiltro}, discograficaId=${esAdmin ? discografica.id_entidad : null})}"
+                           class="filter-tab" th:classappend="${formatoFiltro == 'TODOS' ? 'active' : ''}">
+                            <i class="bi bi-grid me-1"></i> Todos los formatos
+                        </a>
+                        <a th:href="@{/discografica/reportes(formato='VINILO', artistaId=${artistaIdFiltro}, discograficaId=${esAdmin ? discografica.id_entidad : null})}"
+                           class="filter-tab" th:classappend="${formatoFiltro == 'VINILO' ? 'active' : ''}">
+                            <i class="bi bi-vinyl me-1"></i> Vinilos
+                        </a>
+                        <a th:href="@{/discografica/reportes(formato='CASSETTE', artistaId=${artistaIdFiltro}, discograficaId=${esAdmin ? discografica.id_entidad : null})}"
+                           class="filter-tab" th:classappend="${formatoFiltro == 'CASSETTE' ? 'active' : ''}">
+                            <i class="bi bi-cassette me-1"></i> Cassettes
+                        </a>
+                        <a th:href="@{/discografica/reportes(formato='CD', artistaId=${artistaIdFiltro}, discograficaId=${esAdmin ? discografica.id_entidad : null})}"
+                           class="filter-tab" th:classappend="${formatoFiltro == 'CD' ? 'active' : ''}">
+                            <i class="bi bi-disc me-1"></i> CDs
+                        </a>
+                    </div>
+
+                    <!-- Anclas rápidas de sección -->
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="#seccion-artistas" class="btn-retro-secondary btn-sm py-1 px-2" style="font-size: 0.78rem;">
+                            <i class="bi bi-people me-1"></i> Artistas
+                        </a>
+                        <a href="#seccion-inventario" class="btn-retro-secondary btn-sm py-1 px-2" style="font-size: 0.78rem;">
+                            <i class="bi bi-boxes me-1"></i> Inventario
+                        </a>
+                        <a href="#seccion-ventas" class="btn-retro-secondary btn-sm py-1 px-2" style="font-size: 0.78rem;">
+                            <i class="bi bi-bar-chart-line me-1"></i> Ventas
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Formulario de filtrado combinado -->
+                <form th:action="@{/discografica/reportes}" method="get" class="row g-3 align-items-end">
+                    <input th:if="${esAdmin}" type="hidden" name="discograficaId" th:value="${discografica.id_entidad}">
+                    <div class="col-md-5">
+                        <label for="filtroFormatoSelect" class="form-label text-secondary small">Filtrar por Formato Físico</label>
+                        <select id="filtroFormatoSelect" name="formato" class="form-select bg-dark border-secondary text-light">
+                            <option value="TODOS" th:selected="${formatoFiltro == 'TODOS'}">Todos los formatos (Vinilo, Cassette, CD)</option>
+                            <option value="VINILO" th:selected="${formatoFiltro == 'VINILO'}">Vinilo (LP 180g)</option>
+                            <option value="CASSETTE" th:selected="${formatoFiltro == 'CASSETTE'}">Cassette Magnético</option>
+                            <option value="CD" th:selected="${formatoFiltro == 'CD'}">Disco Compacto (CD)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="filtroArtistaSelect" class="form-label text-secondary small">Filtrar por Artista del Sello</label>
+                        <select id="filtroArtistaSelect" name="artistaId" class="form-select bg-dark border-secondary text-light">
+                            <option value="" th:selected="${artistaIdFiltro == null}">Todos los artistas vinculados</option>
+                            <option th:each="art : ${artistasCatalogo}"
+                                    th:value="${art.id_entidad}"
+                                    th:text="${art.nombre_comercial}"
+                                    th:selected="${artistaIdFiltro != null and artistaIdFiltro == art.id_entidad}">Artista</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn-retro-primary w-100">
+                            <i class="bi bi-funnel me-1"></i> Aplicar
+                        </button>
+                        <a th:href="@{/discografica/reportes(discograficaId=${esAdmin ? discografica.id_entidad : null})}" class="btn-retro-secondary" title="Restablecer filtros">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- SECCIÓN 1: Artistas que trabajan con la discográfica -->
+            <section id="seccion-artistas" class="card-retro p-4 mb-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+                    <div>
+                        <h2 class="h5 text-light fw-medium mb-1">
+                            <i class="bi bi-mic text-info me-2"></i>1. Artistas que trabajan con <span th:text="${discografica.nombre_comercial}">el sello</span>
+                        </h2>
+                        <p class="text-secondary small mb-0">Resumen de artistas con lanzamientos activos o propuestos bajo este sello discográfico.</p>
+                    </div>
+                    <span class="meta-mono text-muted small" th:text="${#lists.size(resumenArtistas)} + ' artista(s)'">0 artistas</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-retro table-hover mb-0" style="background: transparent; font-size: 0.875rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--border-hairline); color: var(--text-secondary);">
+                                <th>Artista / Banda</th>
+                                <th class="text-center">Referencias</th>
+                                <th>Formatos en Catálogo</th>
+                                <th class="text-center">Stock Vinilo</th>
+                                <th class="text-center">Stock Cassette</th>
+                                <th class="text-center">Stock CD</th>
+                                <th class="text-center">Stock Total</th>
+                                <th class="text-center">Uds. Vendidas</th>
+                                <th class="text-end">Ingresos Ventas</th>
+                                <th class="text-center">Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(resumenArtistas)}">
+                                <td colspan="10" class="text-center py-4 text-muted small">No hay artistas asociados a esta discográfica todavía.</td>
+                            </tr>
+                            <tr th:each="art : ${resumenArtistas}" style="border-bottom: 1px solid var(--border-hairline); vertical-align: middle;">
+                                <td>
+                                    <span class="text-light fw-medium" th:text="${art.nombreArtista}">Artista</span>
+                                </td>
+                                <td class="text-center meta-mono text-secondary" th:text="${art.totalReferencias}">0</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span th:each="fmt : ${art.formatosDisponibles}" class="badge-signature" style="font-size: 0.68rem;" th:text="${fmt}">VINILO</span>
+                                    </div>
+                                </td>
+                                <td class="text-center meta-mono text-info" th:text="${art.stockVinilo}">0</td>
+                                <td class="text-center meta-mono text-warning" th:text="${art.stockCassette}">0</td>
+                                <td class="text-center meta-mono text-primary" th:text="${art.stockCd}">0</td>
+                                <td class="text-center meta-mono fw-bold text-light" th:text="${art.stockTotal}">0</td>
+                                <td class="text-center meta-mono text-light" th:text="${art.unidadesVendidas}">0</td>
+                                <td class="text-end meta-mono price-display fw-bold" th:text="'$' + ${#numbers.formatDecimal(art.ingresosVentas, 1, 2)}">$0.00</td>
+                                <td class="text-center">
+                                    <a th:if="${art.idArtista != null}"
+                                       th:href="@{/discografica/reportes(formato=${formatoFiltro}, artistaId=${art.idArtista}, discograficaId=${esAdmin ? discografica.id_entidad : null})}"
+                                       class="btn-retro-secondary btn-sm py-0 px-2" style="font-size: 0.75rem;"
+                                       th:classappend="${artistaIdFiltro != null and artistaIdFiltro == art.idArtista ? 'border-info text-info' : ''}">
+                                        <i class="bi bi-funnel me-1"></i> Filtrar
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2: Inventarios por Artista y Formato -->
+            <section id="seccion-inventario" class="card-retro p-4 mb-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+                    <div>
+                        <h2 class="h5 text-light fw-medium mb-1">
+                            <i class="bi bi-boxes text-warning me-2"></i>2. Inventario por Artista y Formato
+                        </h2>
+                        <p class="text-secondary small mb-0">
+                            Existencias físicas actuales filtradas por formato
+                            (<span class="meta-mono text-light" th:text="${formatoFiltro}">TODOS</span>).
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <span class="badge bg-dark border border-secondary text-light meta-mono" th:text="${#lists.size(inventario)} + ' referencias'">0 refs</span>
+                        <span class="badge bg-info-subtle text-info border border-info-subtle meta-mono" th:text="${stockFiltradoTotal} + ' unidades'">0 uds</span>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle meta-mono" th:text="'Valorización: $' + ${#numbers.formatDecimal(valorizacionFiltrada, 1, 2)}">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-retro table-hover mb-0" style="background: transparent; font-size: 0.875rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--border-hairline); color: var(--text-secondary);">
+                                <th style="width: 105px;">SKU</th>
+                                <th>Artista</th>
+                                <th>Álbum / Lanzamiento</th>
+                                <th>Formato</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-center">Stock</th>
+                                <th class="text-end">Precio Venta</th>
+                                <th class="text-end">Valorización</th>
+                                <th class="text-center" style="width: 95px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(inventario)}">
+                                <td colspan="9" class="text-center py-4 text-muted small">No se encontraron artículos de inventario para el formato o artista seleccionado.</td>
+                            </tr>
+                            <tr th:each="p : ${inventario}" style="border-bottom: 1px solid var(--border-hairline); vertical-align: middle;">
+                                <td class="meta-mono text-secondary" th:text="${p.sku}">VIN-0001</td>
+                                <td>
+                                    <span class="text-light fw-medium" th:text="${p.artista != null ? p.artista.nombre_comercial : 'Catálogo Sello'}">Artista</span>
+                                </td>
+                                <td>
+                                    <span class="text-light d-block" th:text="${p.titulo}">Título del Álbum</span>
+                                    <small th:if="${p.fecha_lanzamiento != null and !#strings.isEmpty(p.fecha_lanzamiento)}"
+                                           class="meta-mono text-muted" style="font-size: 0.72rem;"
+                                           th:text="'Lanzamiento: ' + ${p.fecha_lanzamiento}">1990</small>
+                                </td>
+                                <td>
+                                    <span class="badge-signature" style="font-size: 0.72rem;">
+                                        <i class="bi" th:classappend="${p.formato == 'VINILO' ? 'bi-vinyl text-info' : (p.formato == 'CASSETTE' ? 'bi-cassette text-warning' : 'bi-disc text-primary')}"></i>
+                                        <span th:text="${p.formato}">VINILO</span>
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge"
+                                          th:classappend="${p.estado == 'PENDIENTE_APROBACION' ? 'bg-warning text-dark' : (p.estado == 'RECHAZADO' ? 'bg-danger' : 'bg-success-subtle text-success border border-success-subtle')}"
+                                          style="font-size: 0.68rem;"
+                                          th:text="${p.estado != null ? p.estado : 'ACTIVO'}">ACTIVO</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge"
+                                          th:classappend="${p.stock <= 0 ? 'bg-danger text-light' : (p.stock < 5 ? 'bg-warning text-dark' : 'bg-success-subtle text-success border border-success')}"
+                                          th:text="${p.stock} + ' uds'">0 uds</span>
+                                </td>
+                                <td class="text-end meta-mono text-light" th:text="'$' + ${#numbers.formatDecimal(p.precio_venta != null ? p.precio_venta : 0, 1, 2)}">$0.00</td>
+                                <td class="text-end meta-mono price-display fw-bold"
+                                    th:text="'$' + ${#numbers.formatDecimal(p.precio_venta != null and p.stock != null ? p.precio_venta * p.stock : 0, 1, 2)}">$0.00</td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        <a th:href="@{'/catalogo/detalle/' + ${p.id_producto}(formato=${p.formato})}" class="btn-retro-secondary btn-sm py-0 px-2" title="Ver Ficha (Solo Consulta)">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a th:href="@{'/catalogo/editar/' + ${p.id_producto}}" class="btn-retro-secondary btn-sm py-0 px-2" title="Editar Producto">
+                                            <i class="bi bi-pencil-square text-info"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 3: Ventas de sus Artistas (Diferenciadas por Formato y Álbum) -->
+            <section id="seccion-ventas" class="card-retro p-4 mb-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-2">
+                    <div>
+                        <h2 class="h5 text-light fw-medium mb-1">
+                            <i class="bi bi-graph-up-arrow text-success me-2"></i>3. Ventas de tus Artistas (por Formato y Álbum)
+                        </h2>
+                        <p class="text-secondary small mb-0">Desglose de unidades vendidas e ingresos diferenciados por formato físico y por álbum.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-dark border border-secondary text-light meta-mono" th:text="${unidadesVendidasFiltradas} + ' uds vendidas'">0 uds</span>
+                        <span class="badge bg-success text-dark meta-mono fw-bold" th:text="'Total: $' + ${#numbers.formatDecimal(ingresosFiltrados, 1, 2)}">$0.00</span>
+                    </div>
+                </div>
+
+                <!-- 3A. Ventas diferenciadas por Formato -->
+                <div class="mb-4">
+                    <h3 class="h6 text-light fw-medium mb-3">
+                        <i class="bi bi-pie-chart me-2 text-info"></i>3.1. Rendimiento por Formato Físico
+                    </h3>
+                    <div class="row g-3">
+                        <div class="col-md-4" th:each="vf : ${ventasPorFormato}">
+                            <div class="p-3 rounded h-100" style="background: var(--surface-raised); border: 1px solid var(--border-hairline);">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge-signature">
+                                        <i class="bi" th:classappend="${vf.formato == 'VINILO' ? 'bi-vinyl text-info' : (vf.formato == 'CASSETTE' ? 'bi-cassette text-warning' : 'bi-disc text-primary')}"></i>
+                                        <span th:text="${vf.formato}">VINILO</span>
+                                    </span>
+                                    <span class="meta-mono text-secondary small" th:text="${vf.porcentajeIngresos} + '%'">0.0%</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-baseline mb-2">
+                                    <span class="price-display fs-4" th:text="'$' + ${#numbers.formatDecimal(vf.totalRecaudado, 1, 2)}">$0.00</span>
+                                    <span class="meta-mono text-light small" th:text="${vf.unidadesVendidas} + ' uds'">0 uds</span>
+                                </div>
+                                <div class="progress mb-2" style="height: 6px; background: rgba(255,255,255,0.08);">
+                                    <div class="progress-bar"
+                                         th:classappend="${vf.formato == 'VINILO' ? 'bg-info' : (vf.formato == 'CASSETTE' ? 'bg-warning' : 'bg-primary')}"
+                                         role="progressbar"
+                                         th:style="'width: ' + ${vf.porcentajeIngresos} + '%'"></div>
+                                </div>
+                                <div class="d-flex justify-content-between meta-mono text-muted" style="font-size: 0.72rem;">
+                                    <span th:text="${vf.albumesVendidos} + ' álbum(es) vendido(s)'">0 álbumes</span>
+                                    <span th:text="${vf.transacciones} + ' factura(s)'">0 facturas</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3B. Ventas diferenciadas por Álbum y Formato -->
+                <div class="mb-4">
+                    <h3 class="h6 text-light fw-medium mb-3">
+                        <i class="bi bi-disc me-2 text-warning"></i>3.2. Ventas por Álbum y Formato
+                    </h3>
+                    <div class="table-responsive">
+                        <table class="table table-retro table-hover mb-0" style="background: transparent; font-size: 0.875rem;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border-hairline); color: var(--text-secondary);">
+                                    <th style="width: 105px;">SKU</th>
+                                    <th>Artista</th>
+                                    <th>Álbum / Edición</th>
+                                    <th>Formato</th>
+                                    <th class="text-end">Precio Unit.</th>
+                                    <th class="text-center">Unidades Vendidas</th>
+                                    <th class="text-center">Facturas</th>
+                                    <th class="text-end">Total Recaudado</th>
+                                    <th class="text-end">Última Venta</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(ventasPorAlbum)}">
+                                    <td colspan="9" class="text-center py-4 text-muted small">Aún no se registran ventas para los artistas y filtros seleccionados.</td>
+                                </tr>
+                                <tr th:each="va : ${ventasPorAlbum}" style="border-bottom: 1px solid var(--border-hairline); vertical-align: middle;">
+                                    <td class="meta-mono text-secondary" th:text="${va.sku}">VIN-0001</td>
+                                    <td class="text-light fw-medium" th:text="${va.artista}">Artista</td>
+                                    <td class="text-light" th:text="${va.titulo}">Álbum</td>
+                                    <td>
+                                        <span class="badge-signature" style="font-size: 0.72rem;">
+                                            <i class="bi" th:classappend="${va.formato == 'VINILO' ? 'bi-vinyl text-info' : (va.formato == 'CASSETTE' ? 'bi-cassette text-warning' : 'bi-disc text-primary')}"></i>
+                                            <span th:text="${va.formato}">VINILO</span>
+                                        </span>
+                                    </td>
+                                    <td class="text-end meta-mono text-secondary" th:text="'$' + ${#numbers.formatDecimal(va.precioUnitarioActual, 1, 2)}">$0.00</td>
+                                    <td class="text-center meta-mono text-light fw-bold" th:text="${va.unidadesVendidas}">0</td>
+                                    <td class="text-center meta-mono text-secondary" th:text="${va.transacciones}">0</td>
+                                    <td class="text-end meta-mono price-display fw-bold" th:text="'$' + ${#numbers.formatDecimal(va.totalRecaudado, 1, 2)}">$0.00</td>
+                                    <td class="text-end meta-mono text-muted small" th:text="${va.ultimaVenta}">2026-11-20</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3C. Registro de Movimientos Individuales -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 text-light fw-medium mb-0">
+                            <i class="bi bi-receipt-cutoff me-2 text-success"></i>3.3. Historial de Movimientos de Venta
+                        </h3>
+                        <span class="meta-mono text-muted small" th:text="${#lists.size(movimientosVenta)} + ' línea(s) de venta'">0 líneas</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-retro table-hover mb-0" style="background: transparent; font-size: 0.85rem;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border-hairline); color: var(--text-secondary);">
+                                    <th>Factura</th>
+                                    <th>Fecha</th>
+                                    <th>Artista</th>
+                                    <th>Álbum / Producto</th>
+                                    <th>Formato</th>
+                                    <th class="text-center">Cant.</th>
+                                    <th class="text-end">Precio Unit.</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(movimientosVenta)}">
+                                    <td colspan="8" class="text-center py-4 text-muted small">Sin movimientos de venta registrados para el filtro actual.</td>
+                                </tr>
+                                <tr th:each="mv : ${movimientosVenta}" style="border-bottom: 1px solid var(--border-hairline); vertical-align: middle;">
+                                    <td><span class="badge bg-primary text-light meta-mono" th:text="${mv.codigoFactura}">FAC-001</span></td>
+                                    <td class="meta-mono text-secondary small" th:text="${mv.fechaFormateada}">2026-11-20</td>
+                                    <td class="text-light fw-medium" th:text="${mv.artista}">Artista</td>
+                                    <td>
+                                        <span class="text-light d-block" th:text="${mv.titulo}">Título</span>
+                                        <span class="meta-mono text-muted small" th:text="${mv.sku}">SKU</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-signature" style="font-size: 0.7rem;" th:text="${mv.formato}">VINILO</span>
+                                    </td>
+                                    <td class="text-center meta-mono text-light" th:text="${mv.cantidad}">1</td>
+                                    <td class="text-end meta-mono text-secondary" th:text="'$' + ${#numbers.formatDecimal(mv.precioUnitario, 1, 2)}">$0.00</td>
+                                    <td class="text-end meta-mono price-display fw-bold" th:text="'$' + ${#numbers.formatDecimal(mv.subtotal, 1, 2)}">$0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </th:block>
+    </main>
+
+    <div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

@@ -31,11 +31,12 @@
             <div class="col-lg-5">
                 <div class="card-retro p-4 text-center">
                     <div class="mb-3 position-relative overflow-hidden" style="border-radius: var(--radius-card); background: #1c1c1f;">
-                        <!-- Carátula Animada Apple Music (.mp4) -->
+                        <!-- Carátula Animada Apple Music (.mp4) con poster estático -->
                         <video th:if="${producto.animatedArtworkUrl != null and !#strings.isEmpty(producto.animatedArtworkUrl)}" 
-                               autoplay loop muted playsinline 
+                               autoplay loop muted playsinline webkit-playsinline preload="metadata" disablePictureInPicture disableremoteplayback
                                class="animated-cover-media img-fluid w-100" 
-                               style="aspect-ratio: 1/1; object-fit: cover;">
+                               style="aspect-ratio: 1/1; object-fit: cover;"
+                               th:attr="poster=${(spotifyCoverUrl != null and !#strings.isEmpty(spotifyCoverUrl) and !#strings.contains(spotifyCoverUrl, 'unsplash')) ? spotifyCoverUrl : ((producto.imagenUrl != null and !#strings.isEmpty(producto.imagenUrl) and !#strings.contains(producto.imagenUrl, 'unsplash')) ? producto.imagenUrl : null)}">
                             <source th:src="${producto.animatedArtworkUrl}" type="video/mp4">
                         </video>
                         <!-- Carátula Estática Oficial de Spotify si animatedArtworkUrl es nulo -->
@@ -59,7 +60,10 @@
                         </div>
                         <div class="text-end">
                             <span class="meta-mono text-muted d-block" style="font-size: 0.75rem;">LANZAMIENTO</span>
-                            <span class="meta-mono text-secondary" th:text="${(producto.fecha_lanzamiento != null and !#strings.isEmpty(producto.fecha_lanzamiento)) ? producto.fecha_lanzamiento : (albumSpotify != null ? albumSpotify.fechaLanzamiento : '1973')}">1973</span>
+                            <span class="meta-mono text-secondary" 
+                                  th:text="${(producto.fecha_lanzamiento != null and !#strings.isEmpty(producto.fecha_lanzamiento) and (producto.fecha_lanzamiento != '1973-03-01' or #strings.contains(#strings.toLowerCase(producto.titulo), 'pink floyd'))) ? producto.fecha_lanzamiento : ((albumSpotify != null and albumSpotify.fechaLanzamiento != null and !#strings.isEmpty(albumSpotify.fechaLanzamiento)) ? albumSpotify.fechaLanzamiento : 'Desconocida')}">
+                                Desconocida
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -130,26 +134,59 @@
                             </div>
                         </div>
 
-                        <!-- Si el usuario NO es ADMIN: Botones normales de Compra y Alquiler -->
-                        <div th:unless="${(session.usuarioLogueado != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN')) or (session.usuario != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN'))}">
-                            <!-- Si es VINILO, CASSETTE o CD -> Agregar al carrito -->
-                            <div th:if="${producto.formato != 'EQUIPO_SONIDO'}">
-                                <form th:action="@{/compras/carrito/agregar}" method="post" class="d-flex gap-2">
+                        <!-- Si el usuario es DISCOGRAFICA: Solo consulta comercial (sin compra ni alquiler) -->
+                        <div th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA'))}">
+                            <div class="p-3 rounded" style="background: var(--surface-raised); border: 1px solid var(--border-hairline);">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-success text-dark"><i class="bi bi-vinyl-fill me-1"></i> MODO DISCOGRÁFICA</span>
+                                    <span class="small text-secondary">Solo consulta</span>
+                                </div>
+                                <p class="text-secondary small mb-2">Las cuentas de discográfica tienen deshabilitadas las opciones de compra y reserva de productos.</p>
+                                <a th:href="@{/discografica/reportes}" class="btn-retro-secondary w-100 text-center py-2" style="font-size: 0.8125rem;">
+                                    <i class="bi bi-file-earmark-bar-graph me-1"></i> Ver Panel de Reportes del Sello
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Si el usuario es ARTISTA: Solo consulta comercial (sin compra ni alquiler) -->
+                        <div th:if="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
+                            <div class="p-3 rounded" style="background: var(--surface-raised); border: 1px solid var(--border-hairline);">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-info text-dark"><i class="bi bi-mic-fill me-1"></i> MODO ARTISTA</span>
+                                    <span class="small text-secondary">Solo consulta</span>
+                                </div>
+                                <p class="text-secondary small mb-2">Las cuentas de artista tienen deshabilitadas las opciones de compra y reserva de productos.</p>
+                                <a th:href="@{/artista/reportes}" class="btn-retro-secondary w-100 text-center py-2" style="font-size: 0.8125rem;">
+                                    <i class="bi bi-file-earmark-bar-graph me-1"></i> Ver Mis Reportes de Ventas
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Si el usuario NO es ADMIN, DISCOGRAFICA ni ARTISTA: Botones de Compra y Alquiler extendido a todo producto -->
+                        <div th:unless="${(session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN' or session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN' or session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
+                            <div th:if="${producto.stock > 0}" class="d-flex flex-column gap-2">
+                                <!-- Botón Comprar (Agregar al Carrito) -->
+                                <form th:action="@{/compras/carrito/agregar}" method="post" class="d-flex gap-2 product-action-group">
                                     <input type="hidden" name="idProducto" th:value="${producto.id_producto}">
-                                    <div style="max-width: 110px;">
-                                        <input type="number" name="cantidad" value="1" min="1" th:max="${producto.stock}" class="input-retro text-center" th:disabled="${producto.stock <= 0}" required>
+                                    <div style="max-width: 100px;" class="qty-container">
+                                        <input type="number" name="cantidad" value="1" min="1" th:max="${producto.stock}" class="input-retro text-center" title="Cantidad a comprar" required>
                                     </div>
-                                    <button type="submit" class="btn-retro-primary flex-grow-1" th:disabled="${producto.stock <= 0}">
-                                        <i class="bi bi-cart-plus me-1"></i> Agregar al Carrito
+                                    <button type="submit" class="btn-retro-primary flex-grow-1">
+                                        <i class="bi bi-cart-plus me-1"></i> Comprar
                                     </button>
                                 </form>
+
+                                <!-- Botón Alquilar (Reserva por días) para todo producto con stock disponible -->
+                                <a th:href="@{/alquileres/reserva(equipoId=${producto.id_producto})}" class="btn-retro-secondary w-100 text-center py-2">
+                                    <i class="bi bi-calendar-range me-1"></i> Alquilar (Reserva por días)
+                                    <span class="meta-mono small text-warning ms-1" style="font-size: 0.75rem;">(30% Depósito Custodia)</span>
+                                </a>
                             </div>
 
-                            <!-- Si es EQUIPO_SONIDO -> Reservar alquiler -->
-                            <div th:if="${producto.formato == 'EQUIPO_SONIDO'}">
-                                <a th:href="@{/alquileres/reserva(equipoId=${producto.id_producto})}" class="btn-retro-primary w-100 text-center d-block">
-                                    <i class="bi bi-calendar-plus me-1"></i> Reservar Alquiler de Equipo (30% Garantía)
-                                </a>
+                            <div th:unless="${producto.stock > 0}">
+                                <button class="btn btn-secondary w-100 py-2" disabled>
+                                    <i class="bi bi-x-circle me-1"></i> Agotado / Sin Stock Disponible
+                                </button>
                             </div>
                         </div>
                     </div>

@@ -51,8 +51,7 @@
                         </div>
 
                         <!-- Imagen o Icono de Equipo -->
-                        <div class="position-relative overflow-hidden d-flex align-items-center justify-content-center" 
-                             style="border-bottom: 1px solid var(--border-hairline); height: 180px; background: #121214;">
+                        <div class="card-cover-container">
                             <img th:if="${equipo.imagenUrl != null and !#strings.isEmpty(equipo.imagenUrl) and !#strings.contains(equipo.imagenUrl, 'unsplash')}" 
                                  th:src="${equipo.imagenUrl}" 
                                  th:alt="${equipo.titulo}" 
@@ -106,8 +105,15 @@
                                     </a>
                                 </th:block>
 
+                                <!-- Acciones para DISCOGRAFICA y ARTISTA: Solo Ficha Técnica (sin botón de reserva) -->
+                                <th:block th:if="${esSinAlquiler or esDiscografica or esArtista or (session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
+                                    <a th:href="@{'/catalogo/' + ${equipo.id_producto}}" class="btn-retro-secondary flex-grow-1 py-1 text-center" style="font-size: 0.8125rem;" title="Ver Ficha Técnica">
+                                        <i class="bi bi-eye me-1"></i> Ver Ficha Técnica
+                                    </a>
+                                </th:block>
+
                                 <!-- Acciones para CLIENTE / PÚBLICO -->
-                                <th:block th:unless="${esAdmin or (session.usuarioLogueado != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN')) or (session.usuario != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN'))}">
+                                <th:block th:unless="${esAdmin or esSinAlquiler or esDiscografica or esArtista or (session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ADMIN' or session.usuarioLogueado.rol.nombreRol == 'ADMIN' or session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'ADMIN' or session.usuario.rol.nombreRol == 'ADMIN' or session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
                                     <button type="button" 
                                             class="btn-retro-primary flex-grow-1 text-center py-1" 
                                             style="font-size: 0.8125rem;" 
@@ -138,8 +144,24 @@
             </div>
         </div>
 
-        <!-- SECCIÓN 2: Módulo y Formulario de Reserva / Calculadora de Alquiler -->
-        <div id="moduloReserva" class="pt-4" style="border-top: 1px solid var(--border-hairline);">
+        <!-- SECCIÓN 2: Módulo y Formulario de Reserva / Calculadora de Alquiler (Oculto para DISCOGRAFICA y ARTISTA) -->
+        <div th:if="${esSinAlquiler or esDiscografica or esArtista or (session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}"
+             class="card-retro p-4 mt-2">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                <div>
+                    <span class="badge bg-secondary text-light mb-2"><i class="bi bi-shield-lock me-1"></i> SOLO CONSULTA</span>
+                    <h2 class="h6 text-light fw-medium mb-1">Reservas y Alquileres Deshabilitados</h2>
+                    <p class="text-secondary small mb-0">Las cuentas de discográfica y artista no realizan reservas ni alquileres de productos. Puedes consultar el catálogo o revisar tus reportes de ventas.</p>
+                </div>
+                <a th:href="${(esArtista or (session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA'))) ? '/artista/reportes' : '/discografica/reportes'}"
+                   class="btn-retro-secondary" style="font-size: 0.8125rem;">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i> Ir a Mis Reportes
+                </a>
+            </div>
+        </div>
+
+        <div id="moduloReserva" class="pt-4" style="border-top: 1px solid var(--border-hairline);"
+             th:unless="${esSinAlquiler or esDiscografica or esArtista or (session.usuarioLogueado != null and session.usuarioLogueado.rol != null and (session.usuarioLogueado.rol.nombre_rol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombreRol == 'DISCOGRAFICA' or session.usuarioLogueado.rol.nombre_rol == 'ARTISTA' or session.usuarioLogueado.rol.nombreRol == 'ARTISTA')) or (session.usuario != null and session.usuario.rol != null and (session.usuario.rol.nombre_rol == 'DISCOGRAFICA' or session.usuario.rol.nombreRol == 'DISCOGRAFICA' or session.usuario.rol.nombre_rol == 'ARTISTA' or session.usuario.rol.nombreRol == 'ARTISTA'))}">
             <div class="mb-4">
                 <h2 class="h5 text-light fw-medium mb-1">
                     <i class="bi bi-calendar-range me-2 text-warning"></i>Calculadora y Gestión de Alquiler
@@ -159,12 +181,12 @@
 
                         <form th:action="@{/alquileres/reserva}" method="post" id="formReserva">
                             <div class="mb-3">
-                                <label class="form-label text-light small fw-medium">Seleccionar Equipo de Sonido</label>
+                                <label class="form-label text-light small fw-medium">Seleccionar Pieza Musical o Equipo para Alquiler</label>
                                 <select name="idEquipo" id="selectEquipo" class="form-select bg-dark text-light" style="border: 1px solid var(--border-hairline); border-radius: var(--radius-control);" required>
-                                    <option value="" disabled th:selected="${equipoSeleccionadoId == null}">-- Selecciona un equipo disponible --</option>
+                                    <option value="" disabled th:selected="${equipoSeleccionadoId == null}">-- Selecciona una pieza musical o equipo disponible --</option>
                                     <option th:each="equipo : ${equipos}" 
                                             th:value="${equipo.id_producto}" 
-                                            th:text="${equipo.titulo} + ' ($' + ${#numbers.formatDecimal(equipo.precio_alquiler_dia, 1, 2)} + ' /día)'"
+                                            th:text="'[' + ${equipo.formato} + '] ' + ${equipo.titulo} + ' ($' + ${#numbers.formatDecimal(equipo.precio_alquiler_dia, 1, 2)} + ' /día)'"
                                             th:selected="${equipoSeleccionadoId != null and equipoSeleccionadoId == equipo.id_producto}"
                                             th:data-precio-dia="${equipo.precio_alquiler_dia}"
                                             th:data-precio-venta="${equipo.precio_venta}">
@@ -283,9 +305,12 @@
             }
         }
 
-        document.getElementById('selectEquipo').addEventListener('change', calcular);
-        document.getElementById('fechaInicio').addEventListener('change', calcular);
-        document.getElementById('fechaFin').addEventListener('change', calcular);
+        const selectEl = document.getElementById('selectEquipo');
+        const fechaIniEl = document.getElementById('fechaInicio');
+        const fechaFinEl = document.getElementById('fechaFin');
+        if (selectEl) selectEl.addEventListener('change', calcular);
+        if (fechaIniEl) fechaIniEl.addEventListener('change', calcular);
+        if (fechaFinEl) fechaFinEl.addEventListener('change', calcular);
         document.addEventListener('DOMContentLoaded', calcular);
     </script>
 </body>
