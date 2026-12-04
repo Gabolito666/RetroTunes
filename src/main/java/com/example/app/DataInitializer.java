@@ -1,6 +1,6 @@
 package com.example.app;
 
-import com.crud_relacional.com.controlador.SpotifyClientHelper;
+import com.crud_relacional.com.controlador.SpotifyMetadataSyncHelper;
 import com.crud_relacional.com.entidades.ProductoMusica;
 import com.crud_relacional.com.entidades.Rol;
 import com.crud_relacional.com.entidades.Usuario;
@@ -27,18 +27,18 @@ public class DataInitializer implements CommandLineRunner {
     private final RolRepository rolRepository;
     private final UsuarioRepository usuarioRepository;
     private final ProductoMusicaRepository productoMusicaRepository;
-    private final SpotifyClientHelper spotifyClientHelper;
+    private final SpotifyMetadataSyncHelper spotifyMetadataSyncHelper;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(RolRepository rolRepository,
                            UsuarioRepository usuarioRepository,
                            ProductoMusicaRepository productoMusicaRepository,
-                           SpotifyClientHelper spotifyClientHelper,
+                           SpotifyMetadataSyncHelper spotifyMetadataSyncHelper,
                            PasswordEncoder passwordEncoder) {
         this.rolRepository = rolRepository;
         this.usuarioRepository = usuarioRepository;
         this.productoMusicaRepository = productoMusicaRepository;
-        this.spotifyClientHelper = spotifyClientHelper;
+        this.spotifyMetadataSyncHelper = spotifyMetadataSyncHelper;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -155,42 +155,9 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // 2. Si la base de datos ya contiene catálogo (ej. Supabase PostgreSQL en producción),
-        // proteger estrictamente la información y modificaciones de los usuarios.
-        // Solo sanitizar URLs de stock (Unsplash) y URLs completas de Spotify sin alterar álbumes ni títulos.
-        log.info("Base de datos ya contiene {} productos. Protegiendo datos de inventario sin sobrescrituras.", productoMusicaRepository.count());
-        try {
-            List<ProductoMusica> existentesEnDb = productoMusicaRepository.findAll();
-            for (ProductoMusica p : existentesEnDb) {
-                boolean modificado = false;
-                if (p.getImagen_url() != null && p.getImagen_url().contains("unsplash")) {
-                    p.setImagen_url(null);
-                    modificado = true;
-                }
-                if (p.getSpotify_album_id() != null && !p.getSpotify_album_id().isBlank()) {
-                    String cleanId = SpotifyClientHelper.sanitizarAlbumId(p.getSpotify_album_id());
-                    if (cleanId != null && !cleanId.equals(p.getSpotify_album_id())) {
-                        p.setSpotify_album_id(cleanId);
-                        modificado = true;
-                    }
-                    boolean esPink = SpotifyClientHelper.esPinkFloyd(p.getTitulo());
-                    boolean fechaErronea = p.getFecha_lanzamiento() == null
-                            || p.getFecha_lanzamiento().isBlank()
-                            || ("1973-03-01".equals(p.getFecha_lanzamiento()) && !esPink);
-
-                    if (fechaErronea) {
-                        String fecha = spotifyClientHelper.obtenerFechaLanzamiento(cleanId);
-                        if (fecha != null && !fecha.isBlank()) {
-                            p.setFecha_lanzamiento(fecha);
-                            modificado = true;
-                        }
-                    }
-                }
-                if (modificado) {
-                    productoMusicaRepository.save(p);
-                }
-            }
-        } catch (Exception e) {
-            log.warn("Aviso al sanitizar registros de base de datos: {}", e.getMessage());
-        }
+        // proteger los datos existentes y delegar cualquier saneamiento/consulta a segundo plano (@Async)
+        // para no bloquear el arranque del contenedor ni el health check de Render (A5).
+        log.info("Base de datos ya contiene {} productos. Delegando verificación de metadatos en segundo plano.", productoMusicaRepository.count());
+        spotifyMetadataSyncHelper.sincronizarCatalogoEnSegundoPlano();
     }
 }

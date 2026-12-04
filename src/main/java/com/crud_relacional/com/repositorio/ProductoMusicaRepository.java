@@ -1,6 +1,8 @@
 package com.crud_relacional.com.repositorio;
 
 import com.crud_relacional.com.entidades.ProductoMusica;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,14 +28,42 @@ public interface ProductoMusicaRepository extends JpaRepository<ProductoMusica, 
             @Param("precioMax") BigDecimal precioMax
     );
 
+    @Query(value = "SELECT p FROM ProductoMusica p WHERE " +
+           "(((:formato IS NULL OR :formato = '' OR :formato = 'TODOS') AND p.formato IN ('VINILO', 'CASSETTE', 'CD')) OR p.formato = :formato) AND " +
+           "(:artista IS NULL OR :artista = '' OR LOWER(p.titulo) LIKE LOWER(CONCAT('%', :artista, '%'))) AND " +
+           "(:precioMin IS NULL OR p.precio_venta >= :precioMin) AND " +
+           "(:precioMax IS NULL OR p.precio_venta <= :precioMax) " +
+           "ORDER BY p.id_producto ASC",
+           countQuery = "SELECT COUNT(p) FROM ProductoMusica p WHERE " +
+           "(((:formato IS NULL OR :formato = '' OR :formato = 'TODOS') AND p.formato IN ('VINILO', 'CASSETTE', 'CD')) OR p.formato = :formato) AND " +
+           "(:artista IS NULL OR :artista = '' OR LOWER(p.titulo) LIKE LOWER(CONCAT('%', :artista, '%'))) AND " +
+           "(:precioMin IS NULL OR p.precio_venta >= :precioMin) AND " +
+           "(:precioMax IS NULL OR p.precio_venta <= :precioMax)")
+    Page<ProductoMusica> buscarDinamico(
+            @Param("formato") String formato,
+            @Param("artista") String artista,
+            @Param("precioMin") BigDecimal precioMin,
+            @Param("precioMax") BigDecimal precioMax,
+            Pageable pageable
+    );
+
     @Query("SELECT p FROM ProductoMusica p WHERE p.formato = :formato ORDER BY p.id_producto ASC")
     List<ProductoMusica> findByFormato(@Param("formato") String formato);
+
+    @Query("SELECT p FROM ProductoMusica p WHERE p.formato = :formato ORDER BY p.id_producto ASC")
+    Page<ProductoMusica> findByFormato(@Param("formato") String formato, Pageable pageable);
 
     @Query("SELECT p FROM ProductoMusica p WHERE p.formato IN ('VINILO', 'CASSETTE', 'CD') ORDER BY p.id_producto ASC")
     List<ProductoMusica> findSoloMusica();
 
+    @Query("SELECT p FROM ProductoMusica p WHERE p.formato IN ('VINILO', 'CASSETTE', 'CD') ORDER BY p.id_producto ASC")
+    Page<ProductoMusica> findSoloMusica(Pageable pageable);
+
     @Query("SELECT p FROM ProductoMusica p WHERE p.formato = 'EQUIPO_SONIDO' ORDER BY p.id_producto ASC")
     List<ProductoMusica> findSoloEquipos();
+
+    @Query("SELECT p FROM ProductoMusica p WHERE p.formato = 'EQUIPO_SONIDO' ORDER BY p.id_producto ASC")
+    Page<ProductoMusica> findSoloEquipos(Pageable pageable);
 
     @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END FROM ProductoMusica p WHERE p.sku = :sku")
     boolean existsBySku(@Param("sku") String sku);

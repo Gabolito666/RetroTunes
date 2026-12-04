@@ -76,8 +76,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Inicializar reproducción automática de carátulas animadas (optimizada para celulares)
+    // Inicializar reproducción diferida de carátulas animadas (A3) y facade de Spotify (A2)
     initAnimatedCovers();
+    initSpotifyFacade();
 });
 
 // Adición asíncrona al carrito con Fetch API
@@ -166,105 +167,308 @@ function mostrarToastCarrito(titulo, mensaje, esError) {
 }
 
 // ============================================================================
-// Gestor de Reproducción Automática de Carátulas Animadas en Celulares y Desktop
+// Gestor Diferido de Carátulas Animadas (A3 + V2 Concurrencia + V3 Accesibilidad)
 // ============================================================================
 function initAnimatedCovers() {
-    const animatedVideos = document.querySelectorAll('.animated-cover-media, video[autoplay]');
+    const animatedVideos = Array.from(document.querySelectorAll('.animated-cover-media, video[autoplay]'));
     if (!animatedVideos.length) return;
 
-    // Configurar atributos y propiedades DOM críticas para autoplay en iOS Safari y Android Chrome
+    const prefersReducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const saveDataEnabled = Boolean(navigator.connection && navigator.connection.saveData);
+
+    // V3: En ahorro de datos o movimiento reducido, mantener exclusivamente los posters estáticos
+    if (prefersReducedMotion || saveDataEnabled) {
+        animatedVideos.forEach(video => {
+            video.removeAttribute('autoplay');
+            video.preload = 'none';
+            if (!video.paused) {
+                video.pause();
+            }
+        });
+        return;
+    }
+
+    const MAX_ACTIVE_VIDEOS = 3;
+    const visibleVideos = new Set();
+    let reconcileScheduled = false;
+
+    function isInViewport(el, marginPx = 80) {
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        return rect.top < vh + marginPx && rect.bottom > -marginPx;
+    }
+
+    function distanceFromViewportCenter(el) {
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const center = (rect.top + rect.bottom) / 2;
+        return Math.abs(center - vh / 2);
+    }
+
+    function safePlayVideo(video) {
+        if (!video) return;
+        const hasSource = Boolean(video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]'));
+        if (!hasSource) return;
+
+        video.muted = true;
+        video.defaultMuted = true;
+        const playPromise = video.play();
+        if (playPromise !== undefined) {
+            playPromise
+                .then(() => video.classList.add('is-playing-video'))
+                .catch(() => video.classList.remove('is-playing-video'));
+        } else if (!video.paused) {
+            video.classList.add('is-playing-video');
+        }
+    }
+
+    function pauseVideo(video) {
+        if (!video) return;
+        if (!video.paused) {
+            video.pause();
+        }
+        video.classList.remove('is-playing-video');
+    }
+
+    function releaseVideoDecoder(video) {
+        if (!video || !video.dataset.originalSrc || !video.getAttribute('src')) return;
+        pauseVideo(video);
+        video.removeAttribute('src');
+        video.setAttribute('data-src', video.dataset.originalSrc);
+        video.preload = 'none';
+        video.load();
+    }
+
+    function hydrateAndPlayVideo(video) {
+        if (!video) return;
+        const pendingSrc = video.getAttribute('data-src');
+        if (pendingSrc && !video.getAttribute('src')) {
+            if (!video.dataset.originalSrc) {
+                video.dataset.originalSrc = pendingSrc;
+            }
+            video.preload = 'metadata';
+            video.src = pendingSrc;
+            video.removeAttribute('data-src');
+            video.addEventListener('canplay', () => {
+                if (visibleVideos.has(video) || !video.dataset.originalSrc) {
+                    scheduleReconcile();
+                }
+            }, { once: true });
+            video.load();
+        }
+        safePlayVideo(video);
+    }
+
+    function reconcileActiveVideos() {
+        reconcileScheduled = false;
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+
+        const candidates = Array.from(visibleVideos)
+            .filter(v => document.body.contains(v) && isInViewport(v, 80))
+            .sort((a, b) => distanceFromViewportCenter(a) - distanceFromViewportCenter(b));
+
+        const allowedToPlay = new Set(candidates.slice(0, MAX_ACTIVE_VIDEOS));
+
+        animatedVideos.forEach(video => {
+            if (allowedToPlay.has(video)) {
+                hydrateAndPlayVideo(video);
+                return;
+            }
+
+            pauseVideo(video);
+
+            // V2: Liberar decodificadores cuando el vídeo queda lejos del viewport (> 1.5 pantallas)
+            const rect = video.getBoundingClientRect();
+            const isFarOffscreen = rect.bottom < -vh * 1.5 || rect.top > vh * 2.5;
+            if (isFarOffscreen) {
+                releaseVideoDecoder(video);
+            }
+        });
+    }
+
+    function scheduleReconcile() {
+        if (reconcileScheduled) return;
+        reconcileScheduled = true;
+        window.requestAnimationFrame(reconcileActiveVideos);
+    }
+
     animatedVideos.forEach(video => {
-        // En navegadores móviles (iOS/Android WebKit), las propiedades DOM deben ser explícitamente mutadas
         video.muted = true;
         video.defaultMuted = true;
         video.playsInline = true;
         video.setAttribute('playsinline', '');
         video.setAttribute('webkit-playsinline', '');
-        video.setAttribute('preload', 'auto');
         video.setAttribute('loop', '');
         video.setAttribute('muted', '');
-        video.setAttribute('autoplay', '');
         if ('disablePictureInPicture' in video) {
             video.disablePictureInPicture = true;
         }
         video.setAttribute('disableremoteplayback', '');
 
-        // Intentar reproducción inmediata cuando los metadatos o el buffer estén listos
-        video.addEventListener('loadedmetadata', () => safePlayVideo(video));
-        video.addEventListener('canplay', () => safePlayVideo(video));
+        const deferredSrc = video.getAttribute('data-src');
+        if (deferredSrc) {
+            video.dataset.originalSrc = deferredSrc;
+            const container = video.closest('.card-cover-container') || video.parentElement;
+            if (container) {
+                container.addEventListener('mouseenter', () => {
+                    visibleVideos.add(video);
+                    scheduleReconcile();
+                }, { passive: true });
+                container.addEventListener('focusin', () => {
+                    visibleVideos.add(video);
+                    scheduleReconcile();
+                }, { passive: true });
+            }
+        } else {
+            // Vídeos inmediatos (p. ej. /catalogo/detalle/{id})
+            video.addEventListener('canplay', () => {
+                if (isInViewport(video, 100)) {
+                    visibleVideos.add(video);
+                    scheduleReconcile();
+                }
+            }, { once: true });
+        }
     });
 
-    // Función segura para reproducir video controlando rechazos de promesas de navegadores móviles
-    function safePlayVideo(video) {
-        if (!video) return;
-        video.muted = true;
-        video.defaultMuted = true;
-        const playPromise = video.play();
-        if (playPromise !== undefined) {
-            playPromise.catch(() => {
-                // Silenciar advertencias si el navegador móvil (ej. modo ahorro de batería)
-                // restringe la reproducción previa al primer gesto del usuario.
-            });
-        }
-    }
-
-    // IntersectionObserver para pausar fuera de pantalla y reproducir al entrar en pantalla
-    // (Ahorro crítico de batería y fluidez en teléfonos inteligentes)
     if ('IntersectionObserver' in window) {
         const coverObserver = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 const video = entry.target;
                 if (entry.isIntersecting) {
-                    safePlayVideo(video);
+                    visibleVideos.add(video);
                 } else {
-                    if (!video.paused) {
-                        video.pause();
-                    }
+                    visibleVideos.delete(video);
                 }
             });
+            scheduleReconcile();
         }, {
             threshold: 0.15,
-            rootMargin: '60px 0px 60px 0px' // Precargar y arrancar con anticipación al scroll
+            rootMargin: '80px 0px 80px 0px'
         });
 
         animatedVideos.forEach(video => coverObserver.observe(video));
     } else {
-        // Fallback si no hay soporte de IntersectionObserver
-        animatedVideos.forEach(video => safePlayVideo(video));
+        animatedVideos.slice(0, MAX_ACTIVE_VIDEOS).forEach(video => {
+            visibleVideos.add(video);
+        });
+        scheduleReconcile();
     }
 
-    // Desbloqueo de autoplay en el primer gesto del usuario (Crucial para iOS Safari y Android)
+    window.addEventListener('scroll', scheduleReconcile, { passive: true });
+
     const unlockUserGesture = () => {
         animatedVideos.forEach(video => {
-            const rect = video.getBoundingClientRect();
-            const inView = (rect.top < (window.innerHeight || document.documentElement.clientHeight) + 100 && rect.bottom > -100);
-            if (inView && video.paused) {
-                safePlayVideo(video);
+            if (isInViewport(video, 100)) {
+                visibleVideos.add(video);
             }
         });
-        ['touchstart', 'touchend', 'click', 'scroll', 'pointerdown'].forEach(evt => {
-            window.removeEventListener(evt, unlockUserGesture, { passive: true });
-        });
+        scheduleReconcile();
     };
 
-    ['touchstart', 'touchend', 'click', 'scroll', 'pointerdown'].forEach(evt => {
+    ['touchstart', 'touchend', 'click', 'pointerdown'].forEach(evt => {
         window.addEventListener(evt, unlockUserGesture, { passive: true, once: true });
     });
 
-    // Controlar visibilidad cuando el usuario minimiza el navegador o cambia de app en el celular
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
             animatedVideos.forEach(video => {
-                const rect = video.getBoundingClientRect();
-                const inView = (rect.top < window.innerHeight && rect.bottom > 0);
-                if (inView) {
-                    safePlayVideo(video);
+                if (isInViewport(video, 0)) {
+                    visibleVideos.add(video);
                 }
             });
+            scheduleReconcile();
         } else {
-            animatedVideos.forEach(video => {
-                if (!video.paused) video.pause();
-            });
+            animatedVideos.forEach(pauseVideo);
         }
     });
+}
+
+// ============================================================================
+// Patrón Facade para Embeds de Spotify con Mini-Reproductor Flotante Global (A2)
+// ============================================================================
+function initSpotifyFacade() {
+    const playerEl = document.getElementById('spotifyFloatingPlayer');
+    const titleEl = document.getElementById('spotifyPlayerTitle');
+    const mountEl = document.getElementById('spotifyPlayerEmbedMount');
+    const closeBtn = document.getElementById('spotifyPlayerClose');
+
+    if (!playerEl || !mountEl) return;
+
+    let activeButton = null;
+    let activeAlbumId = null;
+
+    function resetButtonState(btn) {
+        if (!btn) return;
+        btn.classList.remove('is-playing');
+        btn.setAttribute('aria-pressed', 'false');
+        const label = btn.querySelector('.spotify-facade-label');
+        if (label) label.textContent = 'Preview en Spotify';
+        const icon = btn.querySelector('.spotify-facade-action');
+        if (icon) icon.className = 'bi bi-play-circle-fill spotify-facade-action flex-shrink-0';
+    }
+
+    function closeSpotifyPlayer() {
+        mountEl.replaceChildren();
+        playerEl.hidden = true;
+        resetButtonState(activeButton);
+        activeButton = null;
+        activeAlbumId = null;
+    }
+
+    function openSpotifyPlayer(albumId, albumTitle, triggerBtn) {
+        if (!albumId) return;
+
+        if (activeAlbumId === albumId && !playerEl.hidden) {
+            closeSpotifyPlayer();
+            return;
+        }
+
+        if (activeButton && activeButton !== triggerBtn) {
+            resetButtonState(activeButton);
+        }
+
+        const activeTheme = document.documentElement.getAttribute('data-theme') || '';
+        const embedTheme = activeTheme.endsWith('-light') ? '1' : '0';
+
+        const iframe = document.createElement('iframe');
+        iframe.style.borderRadius = '8px';
+        iframe.src = `https://open.spotify.com/embed/album/${encodeURIComponent(albumId)}?utm_source=generator&theme=${embedTheme}`;
+        iframe.width = '100%';
+        iframe.height = '152';
+        iframe.frameBorder = '0';
+        iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+        iframe.loading = 'eager';
+        iframe.title = albumTitle ? `Spotify preview: ${albumTitle}` : 'Spotify preview';
+
+        mountEl.replaceChildren(iframe);
+        if (titleEl) {
+            titleEl.textContent = albumTitle || 'Álbum en Spotify';
+        }
+        playerEl.hidden = false;
+
+        if (triggerBtn) {
+            triggerBtn.classList.add('is-playing');
+            triggerBtn.setAttribute('aria-pressed', 'true');
+            const label = triggerBtn.querySelector('.spotify-facade-label');
+            if (label) label.textContent = 'Reproduciendo';
+            const icon = triggerBtn.querySelector('.spotify-facade-action');
+            if (icon) icon.className = 'bi bi-pause-circle-fill spotify-facade-action flex-shrink-0';
+        }
+
+        activeButton = triggerBtn || null;
+        activeAlbumId = albumId;
+    }
+
+    document.addEventListener('click', (e) => {
+        const facadeBtn = e.target.closest('.btn-spotify-facade');
+        if (!facadeBtn) return;
+        e.preventDefault();
+        const albumId = facadeBtn.getAttribute('data-spotify-id');
+        const albumTitle = facadeBtn.getAttribute('data-album-title');
+        openSpotifyPlayer(albumId, albumTitle, facadeBtn);
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeSpotifyPlayer);
+    }
 }

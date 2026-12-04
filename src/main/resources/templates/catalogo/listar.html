@@ -96,6 +96,17 @@
             </form>
         </div>
 
+        <!-- Resumen de Paginación -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 text-secondary small"
+             th:if="${totalProductos != null and totalProductos > 0}">
+            <span>
+                Mostrando <strong class="text-light tabular-nums" th:text="${itemInicio + '–' + itemFin}">1–12</strong>
+                de <strong class="text-light tabular-nums" th:text="${totalProductos}">65</strong> artículos
+            </span>
+            <span class="meta-mono" th:if="${totalPaginas != null and totalPaginas > 1}"
+                  th:text="'Página ' + ${paginaActual + 1} + ' de ' + ${totalPaginas}">Página 1 de 6</span>
+        </div>
+
         <!-- Grid de Productos (Rhythm & Balance) -->
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-4" th:if="${not #lists.isEmpty(productos)}">
             <div class="col" th:each="prod : ${productos}">
@@ -109,20 +120,30 @@
                         <span class="meta-mono" th:text="${prod.sku}">SKU-000</span>
                     </div>
 
-                    <!-- Portada Oficial de Álbum / Equipo (Soporte Animated Artwork .mp4 de Apple Music y Estática) -->
+                    <!-- Portada Oficial de Álbum / Equipo (Carga diferida A3 con poster estático) -->
                     <div class="card-cover-container">
-                        <a th:href="@{'/catalogo/detalle/' + ${prod.id_producto}(formato=${formatoActual})}" class="d-block h-100">
-                            <!-- Carátula Animada Apple Music (.mp4) -->
-                            <video th:if="${prod.animatedArtworkUrl != null and !#strings.isEmpty(prod.animatedArtworkUrl)}" 
-                                   autoplay loop muted playsinline webkit-playsinline preload="auto" disablePictureInPicture disableremoteplayback
-                                   class="animated-cover-media w-100 h-100">
-                                <source th:src="${prod.animatedArtworkUrl}" type="video/mp4">
-                            </video>
+                        <a th:href="@{'/catalogo/detalle/' + ${prod.id_producto}(formato=${formatoActual})}" class="d-block w-100 h-100 position-relative">
+                            <!-- Carátula Animada Apple Music (.mp4) bajo demanda -->
+                            <th:block th:if="${prod.animatedArtworkUrl != null and !#strings.isEmpty(prod.animatedArtworkUrl)}">
+                                <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary position-absolute top-0 start-0"
+                                     style="background: #18181b; z-index: 0;"
+                                     aria-hidden="true">
+                                    <i class="bi" th:classappend="${prod.formato == 'VINILO' ? 'bi-vinyl' : (prod.formato == 'CASSETTE' ? 'bi-cassette' : (prod.formato == 'CD' ? 'bi-disc' : 'bi-speaker'))}" style="font-size: 3rem;"></i>
+                                </div>
+                                <video preload="none"
+                                       loop muted playsinline webkit-playsinline disablePictureInPicture disableremoteplayback
+                                       class="animated-cover-media w-100 h-100 position-relative"
+                                       style="z-index: 1;"
+                                       th:attr="data-src=${prod.animatedArtworkUrl},poster=${(prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl) and !#strings.contains(prod.imagenUrl, 'unsplash')) ? prod.imagenUrl : null}">
+                                </video>
+                            </th:block>
                             <!-- Carátula Estática Oficial de Spotify si animatedArtworkUrl es nulo -->
                             <div th:unless="${prod.animatedArtworkUrl != null and !#strings.isEmpty(prod.animatedArtworkUrl)}" class="w-100 h-100">
                                 <img th:if="${prod.imagenUrl != null and !#strings.isEmpty(prod.imagenUrl) and !#strings.contains(prod.imagenUrl, 'unsplash')}" 
                                      th:src="${prod.imagenUrl}" 
                                      th:alt="${prod.titulo}" 
+                                     loading="lazy"
+                                     decoding="async"
                                      class="w-100 h-100" 
                                      style="object-fit: cover;">
                                 <div th:if="${prod.imagenUrl == null or #strings.isEmpty(prod.imagenUrl) or #strings.contains(prod.imagenUrl, 'unsplash')}" 
@@ -138,14 +159,18 @@
                             <h2 class="h6 text-light fw-medium mb-3" style="line-height: 1.4; min-height: 2.8rem;" th:text="${prod.titulo}">Título del Álbum</h2>
                         </a>
 
-                        <!-- Reproductor Spotify Integrado si existe -->
+                        <!-- Reproductor Spotify bajo demanda (Patrón Facade A2) -->
                         <div class="mb-3" th:if="${prod.spotify_album_id != null and !#strings.isEmpty(prod.spotify_album_id)}">
-                            <iframe style="border-radius: var(--radius-control);" 
-                                    th:src="'https://open.spotify.com/embed/album/' + ${prod.spotify_album_id} + '?utm_source=generator&theme=0'" 
-                                    width="100%" height="80" frameBorder="0" 
-                                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
-                                    loading="lazy">
-                            </iframe>
+                            <button type="button"
+                                    class="btn-spotify-facade w-100"
+                                    th:attr="data-spotify-id=${prod.spotify_album_id},data-album-title=${prod.titulo}"
+                                    aria-pressed="false">
+                                <span class="d-flex align-items-center gap-2 overflow-hidden">
+                                    <i class="bi bi-spotify spotify-facade-icon flex-shrink-0"></i>
+                                    <span class="text-truncate spotify-facade-label">Preview en Spotify</span>
+                                </span>
+                                <i class="bi bi-play-circle-fill spotify-facade-action flex-shrink-0"></i>
+                            </button>
                         </div>
 
                         <!-- Bloque de Precios y Disponibilidad -->
@@ -203,6 +228,60 @@
             </div>
         </div>
 
+        <!-- Controles de Paginación (A1) -->
+        <nav aria-label="Paginación del catálogo" class="mt-4 d-flex justify-content-center"
+             th:if="${totalPaginas != null and totalPaginas > 1}">
+            <ul class="pagination-retro mb-0">
+                <li th:classappend="${pagina.first ? 'disabled' : ''}">
+                    <a th:if="${!pagina.first}"
+                       class="page-link-retro"
+                       th:href="@{/catalogo(formato=${formatoActual}, artista=${artistaFiltro}, precioMin=${precioMinFiltro}, precioMax=${precioMaxFiltro}, page=${paginaActual - 1}, size=${tamanoPagina})}"
+                       aria-label="Página anterior">
+                        <i class="bi bi-chevron-left"></i> Anterior
+                    </a>
+                    <span th:if="${pagina.first}" class="page-link-retro" aria-disabled="true">
+                        <i class="bi bi-chevron-left"></i> Anterior
+                    </span>
+                </li>
+
+                <li th:if="${not #lists.isEmpty(paginasVisibles) and paginasVisibles[0] > 0}">
+                    <a class="page-link-retro tabular-nums"
+                       th:href="@{/catalogo(formato=${formatoActual}, artista=${artistaFiltro}, precioMin=${precioMinFiltro}, precioMax=${precioMaxFiltro}, page=0, size=${tamanoPagina})}">1</a>
+                </li>
+                <li th:if="${not #lists.isEmpty(paginasVisibles) and paginasVisibles[0] > 1}" class="disabled">
+                    <span class="page-link-retro">…</span>
+                </li>
+
+                <li th:each="numPag : ${paginasVisibles}" th:classappend="${numPag == paginaActual ? 'active' : ''}">
+                    <a class="page-link-retro tabular-nums"
+                       th:href="@{/catalogo(formato=${formatoActual}, artista=${artistaFiltro}, precioMin=${precioMinFiltro}, precioMax=${precioMaxFiltro}, page=${numPag}, size=${tamanoPagina})}"
+                       th:text="${numPag + 1}"
+                       th:attr="aria-current=${numPag == paginaActual ? 'page' : null}">1</a>
+                </li>
+
+                <li th:if="${not #lists.isEmpty(paginasVisibles) and paginasVisibles[#lists.size(paginasVisibles) - 1] < totalPaginas - 2}" class="disabled">
+                    <span class="page-link-retro">…</span>
+                </li>
+                <li th:if="${not #lists.isEmpty(paginasVisibles) and paginasVisibles[#lists.size(paginasVisibles) - 1] < totalPaginas - 1}">
+                    <a class="page-link-retro tabular-nums"
+                       th:href="@{/catalogo(formato=${formatoActual}, artista=${artistaFiltro}, precioMin=${precioMinFiltro}, precioMax=${precioMaxFiltro}, page=${totalPaginas - 1}, size=${tamanoPagina})}"
+                       th:text="${totalPaginas}">6</a>
+                </li>
+
+                <li th:classappend="${pagina.last ? 'disabled' : ''}">
+                    <a th:if="${!pagina.last}"
+                       class="page-link-retro"
+                       th:href="@{/catalogo(formato=${formatoActual}, artista=${artistaFiltro}, precioMin=${precioMinFiltro}, precioMax=${precioMaxFiltro}, page=${paginaActual + 1}, size=${tamanoPagina})}"
+                       aria-label="Página siguiente">
+                        Siguiente <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <span th:if="${pagina.last}" class="page-link-retro" aria-disabled="true">
+                        Siguiente <i class="bi bi-chevron-right"></i>
+                    </span>
+                </li>
+            </ul>
+        </nav>
+
         <!-- Estado Vacío -->
         <div class="text-center py-5 card-retro my-4" th:if="${#lists.isEmpty(productos)}">
             <div class="brand-icon mx-auto mb-3" style="font-size: 2rem;">
@@ -215,6 +294,23 @@
             </a>
         </div>
     </main>
+
+    <!-- Mini-reproductor flotante global compartido para Spotify (Patrón Facade A2) -->
+    <aside id="spotifyFloatingPlayer" class="spotify-floating-player" aria-label="Reproductor de Spotify" hidden>
+        <div class="spotify-floating-header">
+            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <i class="bi bi-spotify text-success flex-shrink-0"></i>
+                <div class="overflow-hidden">
+                    <span class="meta-mono d-block" style="font-size: 0.65rem; line-height: 1.1;">PREVIEW EN SPOTIFY</span>
+                    <strong id="spotifyPlayerTitle" class="small text-light text-truncate d-block">Álbum seleccionado</strong>
+                </div>
+            </div>
+            <button type="button" id="spotifyPlayerClose" class="btn-retro-ghost p-1 flex-shrink-0" aria-label="Cerrar reproductor de Spotify" title="Cerrar reproductor">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div id="spotifyPlayerEmbedMount" class="spotify-floating-body"></div>
+    </aside>
 
     <div th:replace="~{fragments/layout :: footer}"></div>
 </body>

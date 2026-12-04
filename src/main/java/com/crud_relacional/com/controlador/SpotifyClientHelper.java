@@ -2,11 +2,13 @@ package com.crud_relacional.com.controlador;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -30,7 +32,17 @@ public class SpotifyClientHelper {
     @Value("${spotify.client.secret:}")
     private String clientSecret;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private static final int SPOTIFY_CONNECT_TIMEOUT_MS = 2000;
+    private static final int SPOTIFY_READ_TIMEOUT_MS = 3000;
+
+    private final RestTemplate restTemplate = crearRestTemplateConTimeouts();
+
+    private static RestTemplate crearRestTemplateConTimeouts() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofMillis(SPOTIFY_CONNECT_TIMEOUT_MS));
+        factory.setReadTimeout(Duration.ofMillis(SPOTIFY_READ_TIMEOUT_MS));
+        return new RestTemplate(factory);
+    }
     private String tokenAcceso;
     private Instant tokenExpiracion = Instant.MIN;
     private final Map<String, String> cacheCaratulas = new java.util.concurrent.ConcurrentHashMap<>();
@@ -82,6 +94,71 @@ public class SpotifyClientHelper {
             // Silencioso: Fallback a catálogo curado offline
         }
         return null;
+    }
+
+    public Optional<AlbumDto> obtenerAlbumDesdeCache(String spotifyAlbumId) {
+        String cleanId = sanitizarAlbumId(spotifyAlbumId);
+        if (cleanId == null || cleanId.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(cacheAlbumes.get(cleanId));
+    }
+
+    public AlbumDto construirAlbumDesdeDatosLocales(String spotifyAlbumId,
+                                                     String tituloFallback,
+                                                     String formatoFallback,
+                                                     String imagenUrlFallback,
+                                                     String fechaLanzamientoBd) {
+        String cleanId = sanitizarAlbumId(spotifyAlbumId);
+        if (cleanId != null && cacheAlbumes.containsKey(cleanId)) {
+            return cacheAlbumes.get(cleanId);
+        }
+
+        String nombre = (tituloFallback != null && !tituloFallback.isBlank())
+                ? tituloFallback
+                : "Álbum Clásico Analógico";
+        String artista = extraerArtistaDeTitulo(tituloFallback);
+
+        String fecha = fechaLanzamientoBd;
+        if (fecha == null || fecha.isBlank() || ("1973-03-01".equals(fecha) && !esPinkFloyd(tituloFallback))) {
+            fecha = null;
+        }
+        if (fecha == null && cleanId != null) {
+            fecha = cacheFechasLanzamiento.get(cleanId);
+        }
+        if (fecha == null && cleanId != null && FECHAS_SPOTIFY_OFICIALES.containsKey(cleanId)) {
+            fecha = FECHAS_SPOTIFY_OFICIALES.get(cleanId);
+        }
+        if (fecha == null) {
+            fecha = extraerAnioDeTitulo(tituloFallback);
+        }
+        if (fecha == null && esPinkFloyd(tituloFallback)) {
+            fecha = "1973-03-01";
+        }
+
+        String imagen = (imagenUrlFallback != null && !imagenUrlFallback.isBlank() && !imagenUrlFallback.contains("unsplash"))
+                ? imagenUrlFallback
+                : null;
+        if (imagen == null && cleanId != null) {
+            imagen = cacheCaratulas.get(cleanId);
+        }
+        if (imagen == null && cleanId != null && CARATULAS_SPOTIFY_OFICIALES.containsKey(cleanId)) {
+            imagen = CARATULAS_SPOTIFY_OFICIALES.get(cleanId);
+        }
+
+        return new AlbumDto(cleanId != null ? cleanId : "DEMO", nombre, artista, fecha, imagen, List.of());
+    }
+
+    public static boolean necesitaRefrescoRemoto(String spotifyAlbumId, String titulo, String imagenUrl, String fechaLanzamiento) {
+        String cleanId = sanitizarAlbumId(spotifyAlbumId);
+        if (cleanId == null || cleanId.isBlank()) {
+            return false;
+        }
+        boolean faltaImagen = imagenUrl == null || imagenUrl.isBlank() || imagenUrl.contains("unsplash");
+        boolean faltaFecha = fechaLanzamiento == null
+                || fechaLanzamiento.isBlank()
+                || ("1973-03-01".equals(fechaLanzamiento) && !esPinkFloyd(titulo));
+        return faltaImagen || faltaFecha;
     }
 
     public AlbumDto obtenerAlbum(String spotifyAlbumId, String tituloFallback) {

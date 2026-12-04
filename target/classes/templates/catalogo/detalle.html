@@ -31,11 +31,12 @@
             <div class="col-lg-5">
                 <div class="card-retro p-4 text-center">
                     <div class="mb-3 position-relative overflow-hidden" style="border-radius: var(--radius-card); background: #1c1c1f;">
-                        <!-- Carátula Animada Apple Music (.mp4) -->
+                        <!-- Carátula Animada Apple Music (.mp4) con poster estático -->
                         <video th:if="${producto.animatedArtworkUrl != null and !#strings.isEmpty(producto.animatedArtworkUrl)}" 
-                               autoplay loop muted playsinline webkit-playsinline preload="auto" disablePictureInPicture disableremoteplayback
+                               autoplay loop muted playsinline webkit-playsinline preload="metadata" disablePictureInPicture disableremoteplayback
                                class="animated-cover-media img-fluid w-100" 
-                               style="aspect-ratio: 1/1; object-fit: cover;">
+                               style="aspect-ratio: 1/1; object-fit: cover;"
+                               th:attr="poster=${(spotifyCoverUrl != null and !#strings.isEmpty(spotifyCoverUrl) and !#strings.contains(spotifyCoverUrl, 'unsplash')) ? spotifyCoverUrl : ((producto.imagenUrl != null and !#strings.isEmpty(producto.imagenUrl) and !#strings.contains(producto.imagenUrl, 'unsplash')) ? producto.imagenUrl : null)}">
                             <source th:src="${producto.animatedArtworkUrl}" type="video/mp4">
                         </video>
                         <!-- Carátula Estática Oficial de Spotify si animatedArtworkUrl es nulo -->
