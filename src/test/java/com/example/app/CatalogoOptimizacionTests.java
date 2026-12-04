@@ -202,4 +202,44 @@ class CatalogoOptimizacionTests {
                 null
         ));
     }
+
+    @Test
+    @DisplayName("Equipos de Sonido (/alquileres): Muestra solo EQUIPO_SONIDO con stock > 0 y excluye catálogo musical")
+    void testEquiposDeSonidoSoloDisponiblesSinMusica() throws Exception {
+        ProductoMusica equipoDisponible = new ProductoMusica(
+                "EQP-DISP-001",
+                "Tornamesa Disponible Test",
+                "EQUIPO_SONIDO",
+                new BigDecimal("299.00"),
+                new BigDecimal("25.00"),
+                4,
+                null
+        );
+        ProductoMusica equipoAgotado = new ProductoMusica(
+                "EQP-AGOT-002",
+                "Amplificador Agotado Test",
+                "EQUIPO_SONIDO",
+                new BigDecimal("499.00"),
+                new BigDecimal("35.00"),
+                0,
+                null
+        );
+        productoMusicaRepository.save(equipoDisponible);
+        productoMusicaRepository.save(equipoAgotado);
+
+        MvcResult result = mockMvc.perform(get("/alquileres"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("alquileres/reserva"))
+                .andExpect(content().string(containsString("Tornamesa Disponible Test")))
+                .andExpect(content().string(not(containsString("Amplificador Agotado Test"))))
+                .andExpect(content().string(not(containsString("Test Album Optimización 1"))))
+                .andReturn();
+
+        @SuppressWarnings("unchecked")
+        List<ProductoMusica> equipos = (List<ProductoMusica>) result.getModelAndView().getModel().get("equipos");
+        assertNotNull(equipos);
+        assertFalse(equipos.isEmpty());
+        assertTrue(equipos.stream().allMatch(p -> "EQUIPO_SONIDO".equals(p.getFormato()) && p.getStock() > 0),
+                "El menú Equipos de Sonido debe contener exclusivamente equipos de sonido con stock > 0");
+    }
 }

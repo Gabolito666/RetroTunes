@@ -21,7 +21,6 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,8 +49,9 @@ public class AlquilerController {
     }
 
     /**
-     * Mapeo para GET /alquileres y GET /alquileres/reserva
-     * Habilitado para TODO el catálogo: Equipos de Sonido, Vinilos, Cassettes y CDs
+     * Mapeo estricto para GET /alquileres y GET /alquileres/reserva
+     * Muestra únicamente equipos de sonido disponibles (formato EQUIPO_SONIDO con stock > 0),
+     * excluyendo artículos del catálogo musical.
      */
     @GetMapping({"", "/reserva"})
     public String mostrarFormularioReserva(@RequestParam(value = "equipoId", required = false) Long equipoId,
@@ -67,12 +67,10 @@ public class AlquilerController {
 
         Long itemSeleccionado = equipoId != null ? equipoId : productoId;
 
-        // Alquiler universal extendido: Equipos de Sonido, Vinilos, Cassettes y CDs
-        List<ProductoMusica> todosProductos = productoMusicaRepository.findAll();
-        todosProductos.sort(Comparator.comparing(ProductoMusica::getId_producto));
+        List<ProductoMusica> equiposDisponibles = productoMusicaRepository.findEquiposDisponibles();
 
-        model.addAttribute("equipos", todosProductos);
-        model.addAttribute("productos", todosProductos);
+        model.addAttribute("equipos", equiposDisponibles);
+        model.addAttribute("productos", equiposDisponibles);
         model.addAttribute("equipoSeleccionadoId", itemSeleccionado);
         model.addAttribute("fechaMinima", LocalDate.now());
         model.addAttribute("esAdmin", esAdmin);

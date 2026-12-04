@@ -62,6 +62,9 @@ public interface ProductoMusicaRepository extends JpaRepository<ProductoMusica, 
     @Query("SELECT p FROM ProductoMusica p WHERE p.formato = 'EQUIPO_SONIDO' ORDER BY p.id_producto ASC")
     List<ProductoMusica> findSoloEquipos();
 
+    @Query("SELECT p FROM ProductoMusica p WHERE p.formato = 'EQUIPO_SONIDO' AND p.stock > 0 ORDER BY p.id_producto ASC")
+    List<ProductoMusica> findEquiposDisponibles();
+
     @Query("SELECT p FROM ProductoMusica p WHERE p.formato = 'EQUIPO_SONIDO' ORDER BY p.id_producto ASC")
     Page<ProductoMusica> findSoloEquipos(Pageable pageable);
 
